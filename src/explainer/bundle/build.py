@@ -101,6 +101,19 @@ def copy_companion(page, out):
     return warnings
 
 
+def _journey(path, rows, scenes):
+    """The stops of journey.json, which name narrated lines, at their times in the video."""
+    data = _load(path)
+    lines = [s["line"] for s in data["stops"]]
+    if lines != sorted(set(lines)) or not all(1 <= n <= len(rows) for n in lines):
+        raise RuntimeError(f"{path.name}: the lines must go up, from 1 to {len(rows)}")
+    if unknown := set(data.get("measures", {})) - set(scenes):
+        raise RuntimeError(f"{path.name}: no scene {', '.join(sorted(unknown))}")
+    return {"measures": data.get("measures", {}),
+            "stops": [{"t": rows[s["line"] - 1]["t_abs"], "label": s["label"], "level": s["level"]}
+                      for s in data["stops"]]}
+
+
 def _title(scene_file):
     doc = ast.get_docstring(ast.parse(scene_file.read_text(encoding="utf-8"))) or ""
     return doc.split("\n")[0].strip().rstrip(".") or scene_file.stem
@@ -229,6 +242,8 @@ def _fill(out, scene_file, title, language):
         "context": context, "prompt_prefix": "prompt_prefix.md",
         "files": {f: sha256(out / f) for f in files},
     }
+    if (project / "journey.json").exists():
+        manifest["journey"] = _journey(project / "journey.json", rows, [c["scene"] for c in chapter_list])
     write("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")
     return warnings
 

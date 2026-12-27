@@ -9,6 +9,7 @@ from pathlib import Path
 from .bundle import build_bundle, validate_bundle
 from .llm import get_provider
 from .llm.replay import Recorder
+from .player import voice
 from .player.evaluate import evaluate
 from .player.server import serve
 from .render.stitch import QUALITIES, render
@@ -35,9 +36,12 @@ def cmd_serve(a):
     errors = validate_bundle(a.folder)
     if errors:
         raise RuntimeError(f"{a.folder} is not a valid bundle: {errors[0]}")
-    provider = get_provider(a.llm)
-    print(f"http://localhost:{a.port}  answers from {provider.name} ({provider.model}). Stop with Ctrl+C.", flush=True)
-    serve(a.folder, provider, a.port, a.effort)
+    engine = a.tts or ("kokoro" if voice.installed() else "off")
+    if engine == "kokoro" and not voice.installed():
+        raise RuntimeError("the voice is not installed: uv sync --extra voice")
+    m = json.loads((Path(a.folder) / "manifest.json").read_text(encoding="utf-8"))
+    speaker = None if engine == "off" else voice.Voice(engine, m["voice"]["name"], m["voice"]["speed"], m["language"])
+    serve(a.folder, get_provider(a.llm), a.host, a.port, a.effort, speaker)
 
 
 def cmd_eval(a):
@@ -47,6 +51,9 @@ def cmd_eval(a):
         print(f"{'pass' if r['passed'] else 'FAIL'}  {n}. {r['question']}")
         if not r["passed"]:
             print(f"      answer: {r['answer']}\n      {r['link_problem'] or r['reason']}")
+    blocks, shapes, drawn = (sum(r[k] if k != "drawn" else len(r[k]) for r in results)
+                             for k in ("overlay_blocks", "shapes", "drawn"))
+    print(f"{blocks} drawings with {shapes} valid shapes, {drawn} of them on objects or places that exist")
     if a.out:
         Path(a.out).write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     passed, first = sum(r["passed"] for r in results), sorted(r["first_text"] or r["seconds"] for r in results)
@@ -102,6 +109,10 @@ def main(argv=None):
     p.add_argument("folder")
     p.add_argument("--llm", help="see `explainer review --help`")
     p.add_argument("--effort", choices=["low", "medium", "high"], default="low", help="low answers fastest")
+    p.add_argument("--tts", choices=["kokoro", "stub", "off"],
+                   help="voice for answers read aloud (default: kokoro if it is installed)")
+    p.add_argument("--host", default="127.0.0.1",
+                   help="0.0.0.0 opens it to your local network, with a secret address and a QR code")
     p.add_argument("--port", type=int, default=8420)
     p.set_defaults(run=cmd_serve)
     p = sub.add_parser("eval", help="ask a list of questions about a bundle and check the answers")

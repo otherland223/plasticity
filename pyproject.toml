@@ -12,6 +12,7 @@ dependencies = [
     "manim==0.21.0",
     "numpy",
     "pillow",
+    "segno>=1.6",
     "scipy",
     "soundfile>=0.13",
     "starlette>=0.45",

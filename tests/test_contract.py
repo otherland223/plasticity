@@ -44,3 +44,4 @@ def test_json_with_search(provider):
     ask = Message("user", ["Search the web for the home page of the Python language. Give its title and URL."])
     reply = provider.complete(Request("Use the search tool.", [ask], schema=schema, search=True, effort="low"))
     assert "python.org" in reply.data["url"] and reply.searches >= 1
+    assert any("python.org" in s["url"] for s in reply.sources)

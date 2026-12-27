@@ -1,4 +1,7 @@
-import { clock, render } from "./answer.js";
+import { clock, render, webLink } from "./answer.js";
+import { clearDrawing, draw } from "./drawing.js";
+import { createJourney } from "./journey.js";
+import { canRecord, onReading, playNext, prepareSound, record, stopReading } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), log = $("log"), form = $("form"), question = $("question"), send = $("send");
@@ -33,19 +36,9 @@ $("mute").addEventListener("click", () => {
   video.muted = !video.muted;
   $("mute").setAttribute("aria-pressed", video.muted);
 });
-$("full").addEventListener("click", () => (video.requestFullscreen ?? video.webkitEnterFullscreen).call(video));
+$("full").addEventListener("click", () => (video.requestFullscreen ? $("screen").requestFullscreen() : video.webkitEnterFullscreen()));
 
-const chapters = manifest.chapters.map((c) => {
-  const button = $("chapters").appendChild(document.createElement("li")).appendChild(document.createElement("button"));
-  const image = button.appendChild(document.createElement("img"));
-  image.src = `bundle/${c.keyframe.path}`;
-  image.alt = "";
-  const label = button.appendChild(document.createElement("span"));
-  label.append(c.title);
-  label.appendChild(document.createElement("time")).textContent = clock(c.start);
-  button.addEventListener("click", () => seek(c.start));
-  return { start: c.start, button };
-});
+const journey = createJourney(manifest, seek);
 
 function link(text, path) {
   const a = $("links").appendChild(document.createElement("a"));
@@ -62,11 +55,17 @@ function showTime() {
   $("moment").textContent = $("now").textContent = clock(video.currentTime);
   position.value = video.currentTime;
   position.setAttribute("aria-valuetext", clock(video.currentTime));
-  const now = chapters.findLast((c) => c.start <= video.currentTime + 0.05);
-  for (const c of chapters) c.button.setAttribute("aria-current", c === now);
+  journey.show(video.currentTime);
 }
 for (const event of ["timeupdate", "seeking", "loadedmetadata"]) video.addEventListener(event, showTime);
 showTime();
+addEventListener("resize", showTime);
+video.addEventListener("play", () => { // smoother than timeupdate, which comes four times a second
+  const step = () => { if (!video.paused) { showTime(); requestAnimationFrame(step); } };
+  step();
+});
+for (const event of ["play", "seeking"]) video.addEventListener(event, clearDrawing);
+video.addEventListener("play", stopReading);
 
 function frame() {
   if (video.readyState < 2) return null; // the server cuts the frame out of the video instead
@@ -101,7 +100,12 @@ async function* events(response) {
 async function ask(text) {
   if (running) return;
   video.pause();
+  stopReading();
+  clearDrawing();
   const t = video.currentTime;
+  const aloud = $("aloud").checked && !$("aloud-option").hidden;
+  if (aloud) prepareSound();
+  journey.mark(t, text);
   const entry = log.appendChild(document.createElement("article"));
   const head = entry.appendChild(document.createElement("p"));
   head.className = "ask";
@@ -115,11 +119,13 @@ async function ask(text) {
 
   running = new AbortController();
   send.textContent = "Stop";
+  send.classList.add("busy");
+  const sources = new Map();
   let full = "", finished = false;
   const show = () => {
     const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
     answer.classList.toggle("waiting", !full);
-    render(answer, full, { duration, seek, finished });
+    render(answer, full, { duration, seek, finished, sources });
     if (atEnd) log.scrollTop = log.scrollHeight;
   };
   const fail = (message) => {
@@ -131,15 +137,25 @@ async function ask(text) {
   try {
     const response = await fetch("api/ask", {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: running.signal,
-      body: JSON.stringify({ t, question: text, frame_b64: frame(), history }),
+      body: JSON.stringify({ t, question: text, frame_b64: frame(), history, tts: aloud, search: $("search").checked }),
     });
     if (!response.ok) throw new Error((await response.json()).error);
     for await (const [name, data] of events(response)) {
       if (name === "text") { full += data.text; show(); }
+      if (name === "overlay") showDrawing(entry, answer, t, data.shapes);
+      if (name === "citation") sources.set(data.url, data);
+      if (name === "audio" && data.wav_b64) await playNext(data.wav_b64);
+      if (name === "audio" && data.error) fail(`${data.error}. The answer is only written.`);
       if (name === "error") throw new Error(data.message);
       if (name === "done") { finished = true; show(); }
     }
     if (!finished) throw new Error("The answer stopped early.");
+    if (sources.size) {
+      const p = entry.appendChild(document.createElement("p"));
+      p.className = "sources";
+      p.append("From the web: ");
+      [...sources.values()].forEach((s, i) => p.append(i ? ", " : "", webLink(s), ` (${new URL(s.url).hostname})`));
+    }
     history.push({ role: "user", text, t }, { role: "assistant", text: full });
   } catch (e) {
     if (e.name === "AbortError") { finished = true; show(); answer.classList.remove("waiting"); }
@@ -147,6 +163,21 @@ async function ask(text) {
   }
   running = null;
   send.textContent = "Ask";
+  send.classList.remove("busy");
+}
+
+function showDrawing(entry, answer, t, shapes) {
+  if (video.paused && Math.abs(video.currentTime - t) < 0.05) draw(shapes, video);
+  const button = document.createElement("button");
+  Object.assign(button, { type: "button", className: "redraw", textContent: "Show the drawing again" });
+  button.addEventListener("click", () => {
+    const again = () => { draw(shapes, video); video.scrollIntoView({ block: "nearest" }); };
+    video.pause();
+    if (Math.abs(video.currentTime - t) < 0.05) return again();
+    video.addEventListener("seeked", again, { once: true });
+    video.currentTime = t;
+  });
+  answer.after(button);
 }
 
 form.addEventListener("submit", (e) => {
@@ -173,6 +204,57 @@ for (const text of STARTERS) {
   button.textContent = text;
   button.addEventListener("click", () => ask(text));
 }
+onReading((on) => { $("quiet").hidden = !on; });
+$("quiet").addEventListener("click", stopReading);
+
+let stopRecording = null, starting = false;
+$("mic").addEventListener("click", async () => {
+  const mic = $("mic");
+  if (running || starting) return;
+  if (!stopRecording) {
+    video.pause();
+    stopReading();
+    starting = true;
+    try {
+      stopRecording = await record();
+      mic.textContent = "Stop and ask";
+      mic.classList.add("on");
+    } catch {
+      note("The browser did not allow the microphone.");
+    }
+    starting = false;
+    return;
+  }
+  if ($("aloud").checked) prepareSound();
+  const stop = stopRecording;
+  stopRecording = null;
+  mic.classList.remove("on");
+  mic.disabled = true;
+  mic.textContent = "Listening back…";
+  try {
+    const sound = await stop();
+    const response = await fetch("api/transcribe", { method: "POST", headers: { "Content-Type": sound.type }, body: sound });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    if (data.text) ask(data.text);
+    else note("I heard no words. Try again.");
+  } catch (e) {
+    note(e.message);
+  }
+  mic.disabled = false;
+  mic.textContent = "Speak a question";
+});
+
+function note(message) {
+  const p = log.appendChild(document.createElement("p"));
+  p.className = "error";
+  p.textContent = message;
+  p.scrollIntoView({ block: "nearest" });
+}
+
 const info = await (await fetch("api/info")).json();
 $("model").textContent = `Answers come from an AI (${info.model}) and can be wrong.`;
+$("search-option").hidden = !info.search;
+$("aloud-option").hidden = !info.speaks;
+$("mic").hidden = !(info.listens && canRecord());
 document.body.dataset.ready = "true";

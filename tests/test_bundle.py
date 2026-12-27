@@ -1,6 +1,7 @@
 """The M1 test: the bundle passes its schema, its keyframes are the right frames, and damage is found."""
 
 import json
+import random
 import re
 import shutil
 
@@ -9,7 +10,7 @@ import pytest
 from PIL import Image
 
 from explainer.bundle import build_bundle, validate_bundle
-from explainer.bundle.build import keyframe_offset, sha256
+from explainer.bundle.build import _journey, keyframe_offset, sha256
 from explainer.bundle.phash import distance
 from explainer.render.media import grab_frame
 from explainer.render.stitch import render
@@ -160,6 +161,9 @@ DAMAGE = {
     "captions shifted": (edit("captions.vtt", lambda s: re.sub(r"00:00:(\d\d)", "00:01:\\1", s)), "captions.vtt"),
     "box off the frame": (edit_json("anchors.json", lambda a: a[0]["box"].__setitem__(2, 1.5)), "anchors.json[0]"),
     "box in no chapter": (edit_json("anchors.json", lambda a: a[0].update(t1=999)), "outside its chapter"),
+    "stops go back": (edit_json("manifest.json", lambda m: m["journey"]["stops"].reverse()), "in order"),
+    "stop after the end": (edit_json("manifest.json", lambda m: m["journey"]["stops"][-1].update(t=999)), "in order"),
+    "stop too high": (edit_json("manifest.json", lambda m: m["journey"]["stops"][0].update(level=2)), "journey"),
     "gap between chapters": (edit_json("manifest.json", lambda m: m["chapters"][1].update(start=99.0)), "starts at 99"),
     "wrong duration": (edit_json("manifest.json", lambda m: m["video"].update(duration=50)), "50.00"),
     "wrong keyframe": (swap_keyframes, "is not the frame at"),
@@ -175,3 +179,38 @@ def test_damage_is_found(bundle, tmp_path, name):
     damage(folder)
     errors = validate_bundle(folder)
     assert any(message in e for e in errors), errors
+
+
+def test_random_manifests_never_crash_the_validator(bundle, tmp_path):
+    folder = tmp_path / "b"
+    shutil.copytree(bundle[0], folder)
+    good, rng = (folder / "manifest.json").read_text(), random.Random(3)
+    odd = [None, True, -1, 1e308, 10**400, "", "../x", "/etc/passwd", "x\0y", [], {}, [[]], {"t": 1}]
+    refused = 0
+    for _ in range(120):
+        node = data = json.loads(good)
+        while True:  # walk to a random place and put something else there
+            keys = list(node) if isinstance(node, dict) else range(len(node))
+            key = rng.choice(keys)
+            if isinstance(node[key], (dict, list)) and node[key] and rng.random() < 0.7:
+                node = node[key]
+                continue
+            node[key] = rng.choice([v for v in odd if v != node[key]])
+            break
+        (folder / "manifest.json").write_text(json.dumps(data))
+        refused += bool(validate_bundle(folder))  # must not raise; some changes, like another title, are fine
+    assert refused > 100
+
+
+def test_journey(bundle):
+    m = json.loads((bundle[0] / "manifest.json").read_text())
+    rows = [json.loads(line) for line in (bundle[0] / "narration.jsonl").read_text().splitlines()]
+    assert [s["t"] for s in m["journey"]["stops"]] == [r["t_abs"] for r in rows]
+
+
+@pytest.mark.parametrize("stops, measures", [([9], {}), ([0], {}), ([2, 1], {}), ([1, 1], {}), ([1], {"S09": "x"})])
+def test_wrong_journey_is_refused(tmp_path, stops, measures):
+    path = tmp_path / "journey.json"
+    path.write_text(json.dumps({"measures": measures, "stops": [{"line": n, "label": "x", "level": 0} for n in stops]}))
+    with pytest.raises(RuntimeError, match="journey.json"):
+        _journey(path, [{"t_abs": i} for i in range(8)], ["S01"])

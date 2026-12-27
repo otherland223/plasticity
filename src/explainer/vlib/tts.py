@@ -22,7 +22,8 @@ MIN_FREE_VRAM = 2 * 1024**3  # below this, use the CPU and leave the GPU to othe
 _kokoro = None
 
 
-def _device():
+def device():
+    """cuda or cpu, for the voice and for Whisper."""
     import torch
 
     wanted = os.environ.get("EXPLAINER_DEVICE", "auto")
@@ -47,7 +48,7 @@ def _synth_kokoro(text):
         if sys.prefix != sys.base_prefix:
             os.environ["VIRTUAL_ENV"] = sys.prefix
         # the first letter of a Kokoro voice name is its language code (a = US, b = British English)
-        _kokoro = KPipeline(lang_code=settings.voice[0], repo_id="hexgrad/Kokoro-82M", device=_device())
+        _kokoro = KPipeline(lang_code=settings.voice[0], repo_id="hexgrad/Kokoro-82M", device=device())
     return np.concatenate([r.audio.numpy() for r in _kokoro(text, voice=settings.voice, speed=settings.speed)])
 
 

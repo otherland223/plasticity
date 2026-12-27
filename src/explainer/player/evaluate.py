@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..llm import LLMError, Message, Request
 from .context import Bundle, build_request
+from .overlay import OverlayFilter, place, read_shapes
 
 LINK = re.compile(r"\]\(t=(\d+(?:\.\d+)?)\)")
 AT_ONCE = 4
@@ -51,9 +52,15 @@ def evaluate(folder, questions, provider, judge=None, effort="low"):
         started, first = time.monotonic(), []
         request = build_request(bundle, row["t_abs"] + row["dur"] - 0.05, q["question"], effort=effort)
         reply = provider.complete(request, lambda text: first or first.append(time.monotonic() - started))
-        return {**q, "answer": reply.text, "seconds": round(time.monotonic() - started, 1),
+        overlay = OverlayFilter()
+        text, blocks = overlay.feed(reply.text)
+        text += overlay.end()
+        shapes = [s for b in blocks for s in read_shapes(b)]
+        drawn = place(shapes, bundle.visible(row["t_abs"] + row["dur"] - 0.05))
+        return {**q, "answer": text, "overlay_blocks": len(blocks), "shapes": len(shapes), "drawn": drawn,
+                "seconds": round(time.monotonic() - started, 1),
                 "first_text": round(first[0], 1) if first else None, "cost_usd": reply.cost_usd,
-                "link_problem": link_problem(reply.text, bundle.rows, bundle.duration, q.get("link_to_line"))}
+                "link_problem": link_problem(text, bundle.rows, bundle.duration, q.get("link_to_line"))}
 
     with ThreadPoolExecutor(AT_ONCE) as pool:
         results = list(pool.map(ask, questions))

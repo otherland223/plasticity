@@ -53,6 +53,7 @@ class AnthropicProvider(Provider):
                             on_text(text)
                     message = stream.get_final_message()
                 _count(reply, message.usage)
+                reply.sources += _sources(message.content)
                 if message.stop_reason != "pause_turn":  # a long search is resumed by sending it back unchanged
                     break
                 params["messages"] = [*params["messages"], {"role": "assistant", "content": message.content}]
@@ -84,6 +85,20 @@ def _block(part):
     if isinstance(part, Image):
         return {"type": "image", "source": {"type": "base64", "media_type": part.media_type, "data": part.base64}}
     return {"type": "text", "text": part}
+
+
+def _sources(blocks):
+    """The pages that searches and fetches returned, and the ones a text cites."""
+    out = []
+    for b in blocks:
+        if b.type == "web_search_tool_result" and isinstance(b.content, list):
+            out += [{"url": r.url, "title": r.title} for r in b.content]
+        elif b.type == "web_fetch_tool_result" and getattr(b.content, "url", None):
+            out.append({"url": b.content.url, "title": b.content.url})
+        elif b.type == "text":
+            cited = [c for c in getattr(b, "citations", None) or [] if getattr(c, "url", None)]
+            out += [{"url": c.url, "title": c.title or c.url, "cited": True} for c in cited]
+    return out
 
 
 def _count(reply, usage):

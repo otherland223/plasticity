@@ -51,6 +51,8 @@ class Reply:
     output_tokens: int = 0
     cached_tokens: int = 0  # part of input_tokens
     searches: int = 0
+    # web pages that a search or a fetch really returned: {"url", "title"}, and "cited" if the backend says so
+    sources: list = field(default_factory=list)
     cost_usd: float | None = None  # None if the backend does not say
     extra: dict = field(default_factory=dict)
 

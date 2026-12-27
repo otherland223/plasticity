@@ -46,7 +46,7 @@ class ClaudeCliProvider(Provider):
                 raise LLMError(f"the `{self.command}` command is not installed") from e
             timer = threading.Timer(TIMEOUT, p.kill)
             timer.start()
-            result = None
+            result, sources = None, []
             try:
                 try:
                     p.stdin.write(json.dumps({"type": "user", "message": {
@@ -58,6 +58,8 @@ class ClaudeCliProvider(Provider):
                     event = json.loads(line) if line.startswith("{") else {}
                     if event.get("type") == "result":
                         result = event
+                    elif event.get("type") == "user":
+                        sources += _sources(event.get("tool_use_result"))
                     elif on_text and event.get("type") == "stream_event":
                         delta = event["event"].get("delta", {})
                         if delta.get("type") == "text_delta":
@@ -82,7 +84,17 @@ class ClaudeCliProvider(Provider):
             input_tokens=sum(u.get("inputTokens", 0) + u.get("cacheCreationInputTokens", 0)
                              for u in used.values()) + cached,
             output_tokens=sum(u.get("outputTokens", 0) for u in used.values()), cached_tokens=cached,
-            searches=sum(u.get("webSearchRequests", 0) for u in used.values()), cost_usd=result.get("total_cost_usd"))
+            searches=sum(u.get("webSearchRequests", 0) for u in used.values()), sources=sources,
+            cost_usd=result.get("total_cost_usd"))
+
+
+def _sources(result):
+    """The pages in the result of a WebSearch or WebFetch call."""
+    if not isinstance(result, dict):
+        return []
+    pages = [page for r in result.get("results") or [] if isinstance(r, dict) for page in r.get("content") or []]
+    return [{"url": p["url"], "title": str(p.get("title") or p["url"])} for p in [*pages, result]
+            if isinstance(p, dict) and isinstance(p.get("url"), str)]
 
 
 def _content(messages):

@@ -46,7 +46,7 @@ def validate_bundle(root):
         return errors  # and on the files being there
     try:
         return _check_content(root, manifest)
-    except (ValueError, KeyError, TypeError, RuntimeError) as e:
+    except (ValueError, KeyError, TypeError, ArithmeticError, RuntimeError) as e:
         return [f"unreadable content: {type(e).__name__}: {e}"]
 
 
@@ -119,6 +119,10 @@ def _check_content(root, m):
         if not inside(row["scene"], row["t_abs"], row["t_abs"] + row["dur"]):
             errors.append(f"{m['narration']}:{n}: is outside its chapter {row['scene']}")
         before = row["t_abs"]
+
+    times = [s["t"] for s in m.get("journey", {}).get("stops", [])]
+    if any(b <= a for a, b in zip(times, times[1:])) or (times and times[-1] > length):
+        errors.append("journey: its stops must be in order and inside the video")
 
     captions = (root / m["captions"]).read_text(encoding="utf-8")
     cues = [int(h) * 3600 + int(mi) * 60 + float(s) for h, mi, s, *_ in CUE.findall(captions)]

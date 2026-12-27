@@ -3,15 +3,18 @@
 import base64
 import io
 import json
+import threading
 
 import PIL.Image
 import pytest
+import soundfile as sf
 from starlette.testclient import TestClient
 
 from explainer.llm import Image, LLMError
 from explainer.llm.base import Provider, Reply
 from explainer.player import Bundle, build_request, create_app
 from explainer.player.evaluate import evaluate, link_problem
+from explainer.player.voice import Voice
 
 pytestmark = pytest.mark.render
 
@@ -19,8 +22,8 @@ pytestmark = pytest.mark.render
 class Fake(Provider):
     name, model = "fake", "fake-1"
 
-    def __init__(self, *pieces, error=None):
-        self.pieces, self.error, self.requests = pieces, error, []
+    def __init__(self, *pieces, error=None, sources=()):
+        self.pieces, self.error, self.sources, self.requests = pieces, error, sources, []
 
     def _complete(self, request, on_text):
         self.requests.append(request)
@@ -28,7 +31,7 @@ class Fake(Provider):
             on_text(p)
         if self.error:
             raise self.error
-        return Reply("".join(self.pieces), model=self.model)
+        return Reply("".join(self.pieces), model=self.model, sources=list(self.sources))
 
 
 def jpeg(size=(64, 36), kind="JPEG"):
@@ -37,8 +40,8 @@ def jpeg(size=(64, 36), kind="JPEG"):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
-def client(folder, provider, **kw):
-    return TestClient(create_app(folder, provider), base_url="http://localhost:8420", **kw)
+def client(folder, provider, voice=None, token=None, **kw):
+    return TestClient(create_app(folder, provider, voice=voice, token=token), base_url="http://localhost:8420", **kw)
 
 
 def events(response):
@@ -150,3 +153,130 @@ def test_evaluation(example_bundle):
                  {"line": 3, "question": "c", "expect": "x", "link_to_line": 1}]
     results = evaluate(example_bundle, questions, Fake("Yes."), Judge())
     assert [r["passed"] for r in results] == [True, False, False]
+
+
+BLOCK = '```overlay\n[{"shape": "arrow", "anchor": "cards[10]"}, {"shape": "box", "anchor": "nothing"}]\n```'
+
+
+def test_drawing_is_taken_out_of_the_text(example_bundle):
+    text = f"Here.\n{BLOCK}\nMore."
+    for size in (1, 3, 7, 1000):  # however the text is cut into pieces
+        fake = Fake(*(text[i:i + size] for i in range(0, len(text), size)))
+        got = events(client(example_bundle, fake).post("/api/ask", json={"t": 13, "question": "x"}))
+        assert "".join(d["text"] for e, d in got if e == "text") == "Here.\n\nMore."
+        (shapes,) = [d["shapes"] for e, d in got if e == "overlay"]
+        assert len(shapes) == 1  # the object that is not on screen is left out
+        bundle = Bundle(example_bundle)
+        left, top, right, bottom = next(a["box"] for a in bundle.visible(13) if a["name"] == "cards[10]")
+        x, y = shapes[0]["tip"]
+        assert left < x < right and top < y < bottom
+
+
+def test_only_pages_that_the_search_returned_become_links(example_bundle):
+    good, other = "https://a.example/x", "https://b.example/"
+    fake = Fake(f"See [A]({good}) and [invented](https://evil.example/?q=1).",
+                sources=[{"url": good, "title": "A"}, {"url": good, "title": "A"}, {"url": other, "title": "B"},
+                         {"url": "https://c.example/", "title": "C", "cited": True},
+                         {"url": "javascript:alert(1)", "title": "D", "cited": True}])
+    fake.can_search = True
+    c = client(example_bundle, fake)
+    got = events(c.post("/api/ask", json={"t": 1, "question": "x", "search": True}))
+    assert [d["url"] for e, d in got if e == "citation"] == [good, "https://c.example/"]
+    assert fake.requests[0].search and "<web_search>" in "".join(map(str, fake.requests[0].messages[-1].parts))
+    events(c.post("/api/ask", json={"t": 1, "question": "x"}))
+    assert not fake.requests[1].search  # never without the viewer's consent
+
+
+@pytest.mark.parametrize("written, found, shown", [
+    ("https://a.example/x#part", "https://a.example/x", True), ("https://a.example", "https://a.example/", True),
+    ("https://a.example/x_(y)", "https://a.example/x_(y)", True),
+    ("https://a.example/x?q=1", "https://a.example/x", False),
+    ("https://a.example.evil.example/", "https://a.example/", False),
+    ("https://a.example/", "https://a.example/x", False)])
+def test_same_page_written_differently(example_bundle, written, found, shown):
+    fake = Fake(f"See [it]({written}).", sources=[{"url": found, "title": found}])
+    got = events(client(example_bundle, fake).post("/api/ask", json={"t": 1, "question": "x"}))
+    assert [d for e, d in got if e == "citation"] == ([{"url": written, "title": "it"}] if shown else [])
+
+
+def test_answer_is_read_aloud_sentence_by_sentence(example_bundle):
+    fake = Fake("It is **six", "ty-one**. See [0:33](t=33). ", BLOCK, " Really")
+    c = client(example_bundle, fake, voice=Voice("stub"))
+    got = events(c.post("/api/ask", json={"t": 13, "question": "x", "tts": True}))
+    sound = [d for e, d in got if e == "audio"]
+    assert [d["text"] for d in sound] == ["It is sixty-one.", "See 33 seconds.", "Really"]
+    assert sf.info(io.BytesIO(base64.b64decode(sound[0]["wav_b64"]))).duration > 0.5
+    assert got[-1][0] == "done" and "<read_aloud>" in "".join(map(str, fake.requests[0].messages[-1].parts))
+    assert not [1 for e, _ in events(c.post("/api/ask", json={"t": 13, "question": "x"})) if e == "audio"]
+
+
+def test_first_sentence_is_spoken_while_the_model_still_writes(example_bundle):
+    spoken = threading.Event()
+
+    class Slow(Fake):
+        def _complete(self, request, on_text):
+            on_text("First. ")
+            assert spoken.wait(5)  # would time out if the voice waited for the whole answer
+            on_text("Second.")
+            return Reply("")
+
+    class Listener(Voice):
+        def say(self, text):
+            spoken.set()
+            return super().say(text)
+
+    got = events(client(example_bundle, Slow(), voice=Listener("stub")).post(
+        "/api/ask", json={"t": 1, "question": "x", "tts": True}))
+    assert [d["text"] for e, d in got if e == "audio"] == ["First.", "Second."] and got[-1][0] == "done"
+
+
+def test_broken_voice_does_not_break_the_answer(example_bundle):
+    class Broken(Voice):
+        def say(self, text):
+            raise RuntimeError("no memory")
+
+    got = events(client(example_bundle, Fake("A. B. C."), voice=Broken("stub")).post(
+        "/api/ask", json={"t": 1, "question": "x", "tts": True}))
+    assert [e for e, _ in got if e != "text"] == ["audio", "done"]
+    assert "RuntimeError" in next(d for e, d in got if e == "audio")["error"]
+
+
+def test_spoken_question(example_bundle):
+    class Ears(Voice):
+        def __init__(self):
+            super().__init__("stub")
+            self.listens, self._transcribe = True, lambda path: f"{sf.info(path).samplerate} Hz"
+
+    c = client(example_bundle, Fake(), voice=Ears())
+    wav = Voice("stub").say("some words here")
+    assert c.get("/api/info").json()["listens"]
+    assert c.post("/api/transcribe", content=wav, headers={"Content-Type": "audio/wav"}).json() == {"text": "16000 Hz"}
+    playlist = b"#EXTM3U\n#EXTINF:1,\nfile:///etc/passwd\n"  # ffmpeg must not follow this to other files
+    for kind in ("audio/wav", "audio/webm", "audio/ogg", "audio/mp4"):
+        assert c.post("/api/transcribe", content=playlist, headers={"Content-Type": kind}).status_code == 400
+    assert c.post("/api/transcribe", content=wav, headers={"Content-Type": "audio/x-mpegurl"}).status_code == 415
+    assert c.post("/api/transcribe", content=wav, headers={
+        "Content-Type": "audio/wav", "Origin": "https://evil.example"}).status_code == 403
+    off = client(example_bundle, Fake())
+    assert off.post("/api/transcribe", content=wav, headers={"Content-Type": "audio/wav"}).status_code == 404
+
+
+def test_network_access_needs_the_token(example_bundle):
+    fake, body = Fake("x"), {"t": 1, "question": "x"}
+    c = client(example_bundle, fake, token="right")
+    for path in ("/", "/?token=wrong", "/?token=", "/bundle/manifest.json", "/bundle/manifest.json?token=right",
+                 "/api/info", "/static/player.js"):
+        assert c.get(path).status_code == 401, path
+    assert c.post("/api/ask", json=body).status_code == 401
+    assert c.get("/", headers={"Cookie": "explainer_token=wrong"}).status_code == 401
+    assert fake.requests == []
+    first = c.get("/?token=right", follow_redirects=False)
+    assert first.status_code == 303 and first.headers["location"] == "/"  # the token leaves the address bar
+    assert "HttpOnly" in first.headers["set-cookie"] and "samesite=strict" in first.headers["set-cookie"].lower()
+    assert c.get("/").status_code == 200 and c.post("/api/ask", json=body).status_code == 200
+
+
+def test_all_text_arrives_in_order(example_bundle):
+    fake = Fake(*(f"{i}. " for i in range(50)))
+    got = events(client(example_bundle, fake).post("/api/ask", json={"t": 1, "question": "x"}))
+    assert "".join(d["text"] for e, d in got if e == "text") == "".join(f"{i}. " for i in range(50))

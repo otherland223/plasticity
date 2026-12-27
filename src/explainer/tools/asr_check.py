@@ -11,7 +11,6 @@ through. Harmless differences are normalised away first: digits vs number words 
 What remains is real or worth a listen; Whisper also mishears names, so judge each one.
 """
 import difflib
-import os
 import re
 import sys
 
@@ -20,6 +19,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from ..script_log import latest_rows
+from ..vlib.tts import device
 
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen " \
        "sixteen seventeen eighteen nineteen".split()
@@ -100,10 +100,8 @@ CONFIRM_MODEL = "openai/whisper-large-v3-turbo"
 
 def transcriber(model):
     """A function: path of a sound file -> the text Whisper hears."""
-    import torch
     from transformers import pipeline
-    cpu = os.environ.get("EXPLAINER_DEVICE") == "cpu" or not torch.cuda.is_available()
-    asr = pipeline("automatic-speech-recognition", model=model, device=-1 if cpu else 0)
+    asr = pipeline("automatic-speech-recognition", model=model, device=device())
 
     def hear(path):
         audio, sr = sf.read(path)
