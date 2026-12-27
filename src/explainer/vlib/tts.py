@@ -61,11 +61,16 @@ def _synth_stub(text):
 BACKENDS = {"kokoro": _synth_kokoro, "stub": _synth_stub}
 
 
+def engine():
+    name = os.environ.get("EXPLAINER_TTS", "kokoro")
+    if name not in BACKENDS:
+        raise ValueError(f"EXPLAINER_TTS={name!r}, expected one of {sorted(BACKENDS)}")
+    return name
+
+
 def tts(text):
     """Synthesize `text`. Returns (absolute path of the wav, seconds)."""
-    backend = os.environ.get("EXPLAINER_TTS", "kokoro")
-    if backend not in BACKENDS:
-        raise ValueError(f"EXPLAINER_TTS={backend!r}, expected one of {sorted(BACKENDS)}")
+    backend = engine()
     key = hashlib.sha1(f"{backend}|{settings.voice}|{settings.speed}|{text}".encode()).hexdigest()[:16]
     path = Path.cwd() / "audio" / f"{key}.wav"
     if not path.exists():

@@ -1,0 +1,7 @@
+[
+ {"claim": "Each look leaves at most half (rounded down) of the remaining elements: 15, 7, 3, 1.",
+  "source": "Arithmetic: after removing the middle of n elements, the larger part has floor(n/2).", "status": "verified"},
+ {"claim": "A sorted list of n elements needs at most floor(log2 n) + 1 looks; for 1,000,000 that is 20.",
+  "source": "Arithmetic: 2^19 = 524,288 <= 1,000,000 < 2^20 = 1,048,576.", "status": "verified"},
+ {"claim": "The 15 numbers in the first scene.", "source": "Made up for this video.", "status": "illustrative"}
+]

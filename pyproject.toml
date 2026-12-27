@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 authors = [{ name = "PI" }]
 dependencies = [
+    "jsonschema>=4.20",
     "manim==0.21.0",
     "numpy",
     "pillow",

@@ -1,7 +1,6 @@
 """The M0 test: the two-scene example renders, picture and sound match, and absolute times are right."""
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -9,19 +8,11 @@ import numpy as np
 import pytest
 
 from explainer.render.media import duration, ffmpeg, streams
-from explainer.render.stitch import join, render
+from explainer.render.stitch import join
 from explainer.tools.contact_sheet import contact_sheets
 from explainer.tools.doc_assets import doc_assets
 
-EXAMPLE = Path(__file__).parents[1] / "examples" / "binary_search" / "video.py"
 pytestmark = pytest.mark.render
-
-
-@pytest.fixture(scope="module")
-def result(tmp_path_factory):
-    project = tmp_path_factory.mktemp("binary search")  # the space checks path quoting
-    shutil.copy(EXAMPLE, project)
-    return render(project / "video.py", quality="l", tts="stub")
 
 
 def sound(path, rate=8000):

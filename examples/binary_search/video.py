@@ -1,4 +1,6 @@
-"""Binary search in two scenes: a small original example, also used as the render test.
+"""Binary search.
+
+A small original example in two scenes, also used as the render test.
 
     explainer render examples/binary_search/video.py -q l --tts stub
 """

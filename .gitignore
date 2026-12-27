@@ -6,7 +6,9 @@ dist/
 .ruff_cache/
 # render output
 media/
-build/
+/build/
+/examples/*/build/
 audio/
 script.jsonl
 *.mp4
+/examples/*/bundle/

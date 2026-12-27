@@ -2,15 +2,18 @@
 
 import json
 import os
+from pathlib import Path
 
 from manim import *  # noqa: F403
 
+from .anchors import AnchorLog
 from .helpers import BG, T, fit, pipeline_strip
 from .settings import settings
 from .spoken import speakable
-from .tts import tts
+from .tts import engine, tts
 
 SCRIPT_LOG = "script.jsonl"  # in the project directory, which is the working directory of a render
+SCENE_INFO = Path("build") / "scenes"  # one file per scene: chapter title, voice and anchors
 
 
 class Base(Scene):
@@ -20,6 +23,25 @@ class Base(Scene):
         self.camera.background_color = BG
         self.cap = None
         self.cap_until = 0.0
+        self.anchored = {}
+        self.anchor_log = AnchorLog()
+
+    def play(self, *args, **kwargs):
+        self.anchor_log.snapshot(self)  # also before, for objects that were added or changed without animation
+        super().play(*args, **kwargs)
+        self.anchor_log.snapshot(self)
+
+    def anchor(self, name, mob):
+        """Give an object a name of your own for the player. Variables of construct() have one already."""
+        self.anchored[name] = mob
+
+    def tear_down(self):
+        super().tear_down()
+        info = {"title": settings.stages_long[self.stage] if self.stage is not None else None,
+                "voice": {"engine": engine(), "name": settings.voice, "speed": settings.speed},
+                "anchors": self.anchor_log.finish()}
+        SCENE_INFO.mkdir(parents=True, exist_ok=True)
+        (SCENE_INFO / f"{type(self).__name__}.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
 
     def now(self):
         return self.renderer.time

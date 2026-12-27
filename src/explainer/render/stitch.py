@@ -27,6 +27,8 @@ def render_scenes(scene_file, quality, scenes=(), tts=None):
         (project / "script.jsonl").unlink(missing_ok=True)
         for old in clips.glob("*.mp4"):
             old.unlink()
+        for old in (project / "build" / "scenes").glob("*.json"):
+            old.unlink()
     env = dict(os.environ)
     if tts:
         env["EXPLAINER_TTS"] = tts
@@ -94,4 +96,5 @@ def render(scene_file, out=None, quality="h", scenes=(), tts=None):
     rows = absolute_rows(latest_rows(log), chapters) if log.exists() else []
     (build / "chapters.json").write_text(json.dumps(chapters, indent=1) + "\n", encoding="utf-8")
     write_jsonl(build / "narration.jsonl", rows)
+    (build / "render.json").write_text(json.dumps({"video": os.path.relpath(out, project)}) + "\n", encoding="utf-8")
     return {"out": out, "video": video, "audio": audio, "chapters": chapters, "narration": rows, "clips": clips}
