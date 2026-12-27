@@ -28,21 +28,26 @@ class S01_Halving(Base):
         self.play(LaggedStart(*[FadeIn(c, shift=0.2 * UP) for c in cards], lag_ratio=0.05), FadeIn(goal))
 
         lines = [
-            "Look at the middle one. Forty is too small,\nso the whole left half is out.",
+            "Look at the middle one. Forty is too small. The list is sorted,\n"
+            "so the whole left half is even smaller: all of it is out.",
             "The middle of what is left is sixty-eight.\nToo big, so the right part is out.",
             "Fifty-three is too small. One card is left.",
             "Sixty-one. Found in four looks.",
         ]
         lo, hi = 0, len(NUMBERS) - 1
-        for line in lines:
+        counter = None
+        for i, line in enumerate(lines, 1):
             mid = (lo + hi) // 2
             self.say(line)
-            self.play(cards[mid][0].animate.set_stroke(YELLOW, 6), run_time=0.5)
+            new = T(f"look {i}", 30, YELLOW).move_to(1.1 * DOWN)
+            gone = [FadeOut(counter)] if counter else []
+            self.play(cards[mid][0].animate.set_stroke(YELLOW, 6), FadeIn(new), *gone, run_time=0.5)
+            counter = new
             if NUMBERS[mid] == TARGET:
                 self.play(cards[mid][0].animate.set_stroke(GREEN, 6), run_time=0.5)
                 break
             out = range(lo, mid + 1) if NUMBERS[mid] < TARGET else range(mid, hi + 1)
-            self.play(*[cards[i].animate.set_opacity(0.15) for i in out], run_time=0.7)
+            self.play(*[cards[k].animate.set_opacity(0.15) for k in out], run_time=0.7)
             lo, hi = (mid + 1, hi) if NUMBERS[mid] < TARGET else (lo, mid - 1)
         self.end()
 
@@ -58,13 +63,31 @@ class S02_Counting(Base):
         for i, n in enumerate(left):
             bar = Rectangle(width=n * 0.4, height=0.5, stroke_width=0, fill_color=BLUE_C, fill_opacity=0.85)
             bar.move_to([-3.2, 1.5 - 0.8 * i, 0], aligned_edge=LEFT)
-            label = T(f"look {i + 1}", 24, GREY_B).move_to([-4.3, bar.get_y(), 0])
+            label = T(f"before look {i + 1}", 24, GREY_B).next_to(bar, LEFT, buff=0.25)
             count = T(f"{n} left", 24).next_to(bar, RIGHT, buff=0.25)
             bars.add(VGroup(label, bar, count))
         self.play(FadeIn(bars[0]))
         for prev, row in zip(bars, bars[1:]):
             self.play(TransformFromCopy(prev[1], row[1]), FadeIn(row[0]), FadeIn(row[2]), run_time=0.6)
-        self.say("So a list twice as long costs only one more look.\nA million sorted numbers need at most twenty.")
-        result = T("1,000,000 numbers: at most 20 looks", 32, YELLOW).move_to(1.9 * DOWN)
-        self.play(Write(result))
+        self.say("Double the list to thirty: one look leaves at most fifteen.\n"
+                 "So a list twice as long costs only one more look.")
+        self.play(FadeOut(bars))
+        doubling = self.table(["15", "30", "60"], [4, 5, 6]).move_to(0.9 * UP)
+        steps = VGroup(*[T("twice as long: + 1 look", 22, TEAL).next_to(row, RIGHT, buff=0.6) for row in doubling[1:]])
+        self.play(FadeIn(doubling[0]))
+        for row, step in zip(doubling[1:], steps):
+            self.play(FadeIn(row, shift=0.2 * DOWN), FadeIn(step), run_time=0.7)
+        self.say("Keep doubling: a thousand sorted numbers need at most ten looks,\na million at most twenty.")
+        result = self.table(["1,000", "1,000,000"], [10, 20]).move_to(1.4 * DOWN)
+        result[1].set_color(YELLOW)
+        self.play(LaggedStart(*[FadeIn(row, shift=0.2 * DOWN) for row in result], lag_ratio=0.8))
         self.end()
+
+    def table(self, numbers, looks):
+        rows = VGroup()
+        for i, (n, k) in enumerate(zip(numbers, looks)):
+            left = T(f"{n} numbers", 28)
+            left.move_to([-0.3, -0.6 * i, 0], aligned_edge=RIGHT)
+            right = T(f"at most {k} looks", 28).move_to([0.3, -0.6 * i, 0], aligned_edge=LEFT)
+            rows.add(VGroup(left, right))
+        return rows

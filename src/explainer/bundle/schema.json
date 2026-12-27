@@ -102,6 +102,7 @@
         "brief": {"$ref": "#/$defs/path"},
         "adjudication": {"$ref": "#/$defs/path"},
         "sources": {"$ref": "#/$defs/path"},
+        "review": {"$ref": "#/$defs/path"},
         "companion": {"$ref": "#/$defs/path"}
       }
     },

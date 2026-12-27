@@ -16,6 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 from .. import __version__
 from ..render.media import grab_frame, streams
+from ..review.material import script_hash
 
 SCHEMA = "explainer.bundle/1"
 KEYFRAME_BEFORE_END = 1.3  # after the last animation of a scene, before its fade-out
@@ -198,6 +199,15 @@ def _fill(out, scene_file, title, language):
             context[key] = f"context/{name}"
         else:
             warnings.append(f"no review/{source}")
+    if (project / "review" / "review.json").exists():
+        text = (project / "review" / "review.json").read_text(encoding="utf-8")
+        write("context/review.json", text)
+        context["review"] = "context/review.json"
+        result = json.loads(text)
+        if result["script_sha256"] != script_hash([[r["scene"], r["caption"], r["spoken"]] for r in rows]):
+            warnings.append("the narration changed since the fact review; run `explainer review --recheck`")
+        elif result["status"] != "passed":
+            warnings.append(f"the fact review did not pass ({result['status']})")
     page = project / "doc" / f"{scene_file.stem}.html"
     if page.exists():
         warnings += copy_companion(page, out / "companion")

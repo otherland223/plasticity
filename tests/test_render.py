@@ -30,7 +30,7 @@ def test_picture_and_sound_have_the_same_length(result):
 def test_absolute_times_increase(result):
     lines = (result["out"].parent / "build" / "narration.jsonl").read_text().splitlines()
     rows = [json.loads(line) for line in lines]
-    assert len(rows) == 7
+    assert len(rows) == 8
     assert {r["scene"] for r in rows} == {"S01_Halving", "S02_Counting"}
     times = [r["t_abs"] for r in rows]
     assert all(b > a for a, b in zip(times, times[1:]))

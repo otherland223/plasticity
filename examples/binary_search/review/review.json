@@ -1,0 +1,37 @@
+{
+ "schema": "explainer.review/1",
+ "date": "2026-12-27",
+ "script_sha256": "8351a2307a67b1e5bab8243448c2305d2cea72e67a2c50479d648d0c2ba28b07",
+ "backend": "claude-cli",
+ "model": "claude-opus-5-6",
+ "web_search": true,
+ "counts": {
+  "findings": 6,
+  "accepted": 0,
+  "modified": 6,
+  "rejected": 0,
+  "missed_by_both": 0
+ },
+ "status": "passed",
+ "usage": {
+  "calls": 3,
+  "input_tokens": 121022,
+  "output_tokens": 13427,
+  "searches": 1,
+  "cost_usd": 0.526
+ },
+ "recheck": {
+  "date": "2026-12-27",
+  "backend": "claude-cli",
+  "model": "claude-opus-5-6",
+  "changed_lines": 3,
+  "findings": [],
+  "usage": {
+   "calls": 1,
+   "input_tokens": 5614,
+   "output_tokens": 860,
+   "searches": 0,
+   "cost_usd": 0.05
+  }
+ }
+}

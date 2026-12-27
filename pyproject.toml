@@ -17,6 +17,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+anthropic = ["anthropic>=1.1"]
+openai = ["openai>=1.50"]  # also for Ollama, vLLM and other servers with the same API
 # Local text-to-speech (Kokoro) and the Whisper voice check. Not needed with the stub voice.
 # torch is pinned: 2.16 breaks curated_transformers (torch.jit.script).
 voice = [
@@ -30,7 +32,7 @@ voice = [
 explainer = "explainer.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = ["anthropic>=1.1", "openai>=1.50", "pytest>=8", "ruff>=0.8"]
 
 [build-system]
 requires = ["hatchling"]

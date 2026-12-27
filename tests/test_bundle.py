@@ -36,11 +36,12 @@ def manifest(folder):
 def test_valid_and_complete(bundle):
     folder, warnings = bundle
     assert validate_bundle(folder) == []
-    assert warnings == ["no review/ADJUDICATION.md",
-                        "companion page links to ../video.mp4, which is not in the bundle"]
+    # no warning about the review: the published audit trail of the example belongs to exactly this narration
+    assert warnings == ["companion page links to ../video.mp4, which is not in the bundle"]
     assert {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()} == {
         "manifest.json", "video.mp4", "narration.jsonl", "captions.vtt", "anchors.json", "prompt_prefix.md",
         "context/brief.md", "context/scenes.py", "context/script.md", "context/sources.json",
+        "context/adjudication.md", "context/review.json",
         "companion/index.html", "companion/frames/a.png", "keyframes/S01_Halving.jpg", "keyframes/S02_Counting.jpg"}
     assert manifest(folder)["title"] == "Binary search"
     assert [c["title"] for c in manifest(folder)["chapters"]] == ["Halve the search", "Count the looks"]
@@ -159,7 +160,7 @@ DAMAGE = {
     "captions shifted": (edit("captions.vtt", lambda s: re.sub(r"00:00:(\d\d)", "00:01:\\1", s)), "captions.vtt"),
     "box off the frame": (edit_json("anchors.json", lambda a: a[0]["box"].__setitem__(2, 1.5)), "anchors.json[0]"),
     "box in no chapter": (edit_json("anchors.json", lambda a: a[0].update(t1=999)), "outside its chapter"),
-    "gap between chapters": (edit_json("manifest.json", lambda m: m["chapters"][1].update(start=30.0)), "starts at 30"),
+    "gap between chapters": (edit_json("manifest.json", lambda m: m["chapters"][1].update(start=99.0)), "starts at 99"),
     "wrong duration": (edit_json("manifest.json", lambda m: m["video"].update(duration=50)), "50.00"),
     "wrong keyframe": (swap_keyframes, "is not the frame at"),
     "bad source status": (edit_json("context/sources.json", lambda s: s[0].update(status="sure")), "sources.json[0]"),
