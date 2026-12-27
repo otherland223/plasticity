@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from explainer.bundle import build_bundle
 from explainer.render.stitch import render
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "binary_search"
@@ -15,3 +16,9 @@ def result(tmp_path_factory):
     shutil.copy(EXAMPLE / "video.py", project)
     shutil.copytree(EXAMPLE / "review", project / "review")
     return render(project / "video.py", quality="l", tts="stub")
+
+
+@pytest.fixture(scope="session")
+def example_bundle(result, tmp_path_factory):
+    """The bundle of the example, without a companion page."""
+    return build_bundle(result["out"].parent / "video.py", tmp_path_factory.mktemp("example") / "bundle")[0]

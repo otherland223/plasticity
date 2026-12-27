@@ -1,12 +1,16 @@
 """The `explainer` command."""
 
 import argparse
+import json
 import subprocess
 import sys
+from pathlib import Path
 
 from .bundle import build_bundle, validate_bundle
 from .llm import get_provider
 from .llm.replay import Recorder
+from .player.evaluate import evaluate
+from .player.server import serve
 from .render.stitch import QUALITIES, render
 from .review import recheck, review
 
@@ -25,6 +29,30 @@ def cmd_review(a):
     c = r["counts"]
     print(f"{r['status']}: {c['findings']} findings, {c['accepted'] + c['modified']} accepted, "
           f"{c['rejected']} rejected, {c['missed_by_both']} missed by both. See review/ADJUDICATION.md")
+
+
+def cmd_serve(a):
+    errors = validate_bundle(a.folder)
+    if errors:
+        raise RuntimeError(f"{a.folder} is not a valid bundle: {errors[0]}")
+    provider = get_provider(a.llm)
+    print(f"http://localhost:{a.port}  answers from {provider.name} ({provider.model}). Stop with Ctrl+C.", flush=True)
+    serve(a.folder, provider, a.port, a.effort)
+
+
+def cmd_eval(a):
+    questions = json.loads(Path(a.questions).read_text(encoding="utf-8"))
+    results = evaluate(a.folder, questions, get_provider(a.llm), get_provider(a.judge or a.llm), a.effort)
+    for n, r in enumerate(results, 1):
+        print(f"{'pass' if r['passed'] else 'FAIL'}  {n}. {r['question']}")
+        if not r["passed"]:
+            print(f"      answer: {r['answer']}\n      {r['link_problem'] or r['reason']}")
+    if a.out:
+        Path(a.out).write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    passed, first = sum(r["passed"] for r in results), sorted(r["first_text"] or r["seconds"] for r in results)
+    print(f"{passed} of {len(results)} passed; first words after {first[len(first) // 2]} s (median)")
+    if passed < a.need * len(results):
+        raise RuntimeError(f"fewer than {a.need:.0%} passed")
 
 
 def cmd_validate(a):
@@ -70,6 +98,21 @@ def main(argv=None):
     p = sub.add_parser("validate", help="check a bundle")
     p.add_argument("folder")
     p.set_defaults(run=cmd_validate)
+    p = sub.add_parser("serve", help="play a bundle on this machine and answer questions about it")
+    p.add_argument("folder")
+    p.add_argument("--llm", help="see `explainer review --help`")
+    p.add_argument("--effort", choices=["low", "medium", "high"], default="low", help="low answers fastest")
+    p.add_argument("--port", type=int, default=8420)
+    p.set_defaults(run=cmd_serve)
+    p = sub.add_parser("eval", help="ask a list of questions about a bundle and check the answers")
+    p.add_argument("folder")
+    p.add_argument("questions", help="for example examples/binary_search/questions.json")
+    p.add_argument("--llm", help="see `explainer review --help`")
+    p.add_argument("--judge", help="another model for the verdicts (default: the same)")
+    p.add_argument("--effort", choices=["low", "medium", "high"], default="low")
+    p.add_argument("--need", type=float, default=0.9, help="share that must pass (default: 0.9)")
+    p.add_argument("-o", "--out", help="save the answers and verdicts as JSON")
+    p.set_defaults(run=cmd_eval)
     a = ap.parse_args(argv)
     try:
         a.run(a)

@@ -2,7 +2,7 @@
 
 A local-first pipeline for narrated, Manim-based technical explainer videos. Early work in progress:
 so far it renders a scene file into one
-narrated video, reviews its facts, and packs it into a bundle.
+narrated video, reviews its facts, packs it into a bundle, and plays it in a page where you can ask questions.
 
 ```bash
 uv sync                    # add --extra voice for the local Kokoro voice
@@ -47,6 +47,24 @@ the scene source, and `anchors.json`, the place on screen of each named object a
 The names of the objects are the variable names in `construct()`. An object has no box while it moves.
 `explainer validate <folder>` checks a bundle against
 [the schema](src/explainer/bundle/schema.json) and against the video itself.
+
+## Player
+
+```bash
+uv run explainer serve examples/binary_search/bundle      # then open http://localhost:8420
+```
+
+Pause anywhere and ask about what you see. The model gets the paused frame, the narration around that moment, the
+places of the objects on screen, the code of the scene, the script, the sources and the review. Times in an answer are
+buttons that play the video from there. `--llm` works as for the review. The video itself never leaves your machine,
+but the frame and the texts go to the model you choose; with a local model, nothing leaves it.
+
+The server listens on your machine only and refuses requests from other web pages.
+
+`uv run explainer eval <bundle> examples/binary_search/questions.json` asks 20 questions about the example, some with
+false assumptions, and lets a model judge the answers. It fails if fewer than 90 % are right and stay with the video.
+
+The browser tests need `uv run playwright install --only-shell chromium` once.
 
 Tests: `uv run pytest`. The tests make no model calls, except `tests/test_contract.py` when you set
 `EXPLAINER_CONTRACT`.

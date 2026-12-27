@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/player.css">
+<script type="module" src="static/player.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav id="links" aria-label="About this video"></nav>
+</header>
+<main>
+  <section class="stage" aria-label="Video">
+    <video id="video" playsinline preload="metadata"></video>
+    <div class="controls" role="group" aria-label="Playback">
+      <button id="play" type="button">Play</button>
+      <input id="position" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the video">
+      <span class="clock"><time id="now">0:00</time> / <time id="end">0:00</time></span>
+      <button id="mute" type="button" aria-pressed="false">Mute</button>
+      <button id="full" type="button">Full screen</button>
+    </div>
+    <ol id="chapters" aria-label="Chapters"></ol>
+  </section>
+  <section class="talk" aria-label="Questions">
+    <div id="log" aria-live="polite">
+      <p class="hint">Pause anywhere and ask about what you see.
+        <span class="keys">Press <kbd>/</kbd> to write, <kbd>Esc</kbd> to go on watching.</span></p>
+    </div>
+    <div id="starters" aria-label="Suggested questions"></div>
+    <form id="form">
+      <label for="question">Question about <output id="moment">0:00</output></label>
+      <div class="field">
+        <textarea id="question" rows="2" maxlength="2000" required></textarea>
+        <button id="send">Ask</button>
+      </div>
+    </form>
+    <p id="model" class="hint"></p>
+  </section>
+</main>
+</body>
+</html>

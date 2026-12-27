@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0d12; --panel: #131720; --line: #2a303b; --text: #e8eaee; --dim: #a3abba;
+  --focus: #ffd866; --link: #6cc7dd; --bad: #ff8a80;
+  font: 16px/1.5 "Fira Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: baseline; padding: .75rem 1.25rem; }
+h1 { font-size: 1.25rem; font-weight: 500; margin: 0; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .9rem; }
+a { color: var(--link); }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); gap: 1.25rem;
+  padding: 0 1.25rem 1.25rem; min-height: 0; }
+video { width: 100%; max-height: 72vh; background: #000; border-radius: 6px; display: block; }
+video { cursor: pointer; }
+.controls { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; }
+.controls button { padding: .25rem .7rem; font-size: .9rem; }
+#play { min-width: 4.2rem; }
+#position { flex: 1; min-width: 0; accent-color: var(--focus); }
+.clock { color: var(--dim); font-size: .9rem; white-space: nowrap; }
+#chapters { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: .75rem 0 0; }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  cursor: pointer; }
+button[aria-pressed=true] { border-color: var(--focus); color: var(--focus); }
+button:hover { border-color: var(--dim); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#chapters button { display: flex; gap: .6rem; align-items: center; padding: .35rem .7rem .35rem .35rem; text-align: left; }
+#chapters img { width: 5rem; border-radius: 3px; display: block; }
+#chapters [aria-current=true] { border-color: var(--focus); }
+time, output { font-variant-numeric: tabular-nums; }
+#chapters time { color: var(--dim); font-size: .85rem; display: block; }
+.talk { display: flex; flex-direction: column; gap: .75rem; background: var(--panel); border-radius: 6px; padding: 1rem;
+  height: calc(100vh - 5rem); position: sticky; top: 1rem; }
+#log { flex: 1; overflow-y: auto; overflow-wrap: anywhere; }
+.hint { color: var(--dim); font-size: .9rem; margin: 0; }
+#model:empty { display: none; }
+kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 .3rem; font: inherit; }
+.ask { margin: 1.25rem 0 .5rem; font-weight: 500; }
+.ask button { margin-right: .5rem; font-weight: 400; }
+.answer p, .answer ul, .answer ol { margin: 0 0 .6rem; }
+.answer ul, .answer ol { padding-left: 1.3rem; }
+.answer code { font-family: "Fira Code", ui-monospace, monospace; font-size: .92em; background: var(--bg);
+  padding: .05rem .3rem; border-radius: 3px; }
+.seek { color: var(--link); padding: 0 .4rem; font-variant-numeric: tabular-nums; background: var(--bg); }
+.waiting::after { content: "Looking at the frame…"; color: var(--dim); }
+.error { color: var(--bad); }
+#starters { display: flex; flex-wrap: wrap; gap: .5rem; }
+#starters button { padding: .3rem .7rem; font-size: .9rem; background: var(--bg); }
+form label { display: block; font-size: .9rem; color: var(--dim); margin-bottom: .35rem; }
+#moment { color: var(--focus); }
+.field { display: flex; gap: .5rem; }
+textarea { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: .5rem .6rem; resize: none; }
+#send { padding: 0 1rem; background: var(--focus); border-color: var(--focus); color: #14161b; font-weight: 500; }
+@media (max-width: 60rem) {
+  main { display: block; padding: 0 0 1rem; }
+  .stage { position: sticky; top: 0; z-index: 1; background: var(--bg); padding-bottom: .5rem; }
+  video { border-radius: 0; max-height: 45vh; }
+  .controls { padding: 0 1rem; flex-wrap: wrap; }
+  #position { order: -1; flex: 1 0 100%; }
+  .clock { margin-right: auto; }
+  .keys { display: none; }
+  #chapters { flex-wrap: nowrap; overflow-x: auto; padding: 0 1rem; }
+  #chapters button { flex: none; }
+  #chapters img { display: none; }
+  #chapters button { padding: .35rem .7rem; }
+  .talk { height: auto; position: static; border-radius: 0; }
+  #log { overflow: visible; }
+}
