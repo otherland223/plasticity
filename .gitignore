@@ -1,0 +1,12 @@
+__pycache__/
+*.py[oc]
+.venv/
+dist/
+.pytest_cache/
+.ruff_cache/
+# render output
+media/
+build/
+audio/
+script.jsonl
+*.mp4
