@@ -175,7 +175,7 @@ textarea:focus-visible { outline: 0; } /* the field around it shows the focus */
 .options input { accent-color: var(--here); }
 #mic.on { border-color: var(--bad); color: var(--bad); }
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[hidden], .options [hidden] { display: none; }
+[hidden] { display: none !important; } /* stronger than the display of any rule above */
 
 @media (max-width: 60rem) {
   header { padding: .6rem 1rem .5rem; }
@@ -191,7 +191,6 @@ textarea:focus-visible { outline: 0; } /* the field around it shows the focus */
   /* the board is as high as it needs to be: the picture, then the notes with numbers in place of lines */
   .stage:not(:fullscreen) .staged :is(#video, #drawing) { display: none; }
   .stage:not(:fullscreen) #board { position: static; aspect-ratio: auto; display: flex; gap: .5rem; max-height: 58vh; overflow-y: auto; }
-  .stage:not(:fullscreen) #board[hidden] { display: none; }
   .stage:not(:fullscreen) #board :is(figure, figcaption, .notes, .notes li) { position: static; width: auto; height: auto; transform: none; }
   .stage:not(:fullscreen) #board figure { flex: 1; min-width: 0; }
   .stage:not(:fullscreen) #board .frame { position: relative; width: auto; height: auto; top: 0; aspect-ratio: var(--ratio, 1.7778); max-height: 40vh; margin: 0 auto; }

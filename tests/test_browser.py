@@ -134,6 +134,13 @@ def test_page_shows_the_video(page):
     until(page, "document.querySelectorAll('#chapters button')[1].getAttribute('aria-current') === 'true'")
 
 
+def test_hidden_things_are_not_visible(page):
+    """@relation(R-PLAY-3, scope=function)"""
+    page.wait_for_function("document.querySelectorAll('[hidden]').length > 3")
+    seen = "[...document.querySelectorAll('[hidden]')].filter(e => e.checkVisibility()).map(e => e.id)"
+    assert page.evaluate(seen) == []
+
+
 def test_question_carries_the_paused_moment_and_frame(page, server):
     """@relation(R-ASK-1, scope=function)"""
     provider = server[1]

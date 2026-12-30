@@ -22,7 +22,7 @@ json() { for f in $(git ls-files '*.json'); do python3 -m json.tool "$f" > /dev/
 listed() { # GitHub runs every test file
   for f in tests/test_*.py; do grep -q "$f" .github/workflows/tests.yml || { echo "$f is not in tests.yml"; return 1; }; done
 }
-modules() { for f in src/plasticity/player/static/*.js; do node --check "$f" || return 1; done; }
+modules() { for f in src/plasticity/player/static/*.js docs/site/*.js; do node --check "$f" || return 1; done; }
 say "Python" uvx -q ruff@0.15.0 check
 say "JavaScript" modules
 say "JSON" json

@@ -3,8 +3,8 @@ name = "plasticity-video"  # "plasticity" on PyPI is another project
 version = "0.1.0"
 description = "Explainer videos that you can pause and question, and that show how their facts were checked"
 readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
+license = "MIT AND OFL-1.1"  # the fonts of the player are under the OFL
+license-files = ["LICENSE", "src/plasticity/player/static/fonts/OFL.txt"]
 requires-python = ">=3.12,<3.13"
 authors = [{ name = "The maintainer" }]
 dependencies = [

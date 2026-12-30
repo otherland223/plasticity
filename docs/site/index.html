@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plasticity: explainer videos that answer questions</title>
+<meta name="description" content="Pause an explainer video, ask a question, and see the answer in the picture. Open source, on your own computer.">
+<meta property="og:title" content="Plasticity: explainer videos that answer questions">
+<meta property="og:description" content="Pause an explainer video, ask a question, and see the answer in the picture.">
+<meta property="og:image" content="https://otherland223.github.io/plasticity/img/share.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header>
+  <p class="name">Plasticity</p>
+  <a href="https://github.com/otherland223/plasticity">Code on GitHub</a>
+</header>
+<main>
+  <h1>Pause the video. Ask about what you see.</h1>
+  <p class="lead">Plasticity makes explainer videos that can answer questions. The answer appears next to the picture, and the AI can draw on the thing you asked about.</p>
+
+  <section class="demo" aria-label="Try it with recorded answers">
+    <div class="picture">
+      <img id="still" src="stills/14.68.webp" width="1280" height="720" alt="A paused video about binary search. Fifteen cards with sorted numbers are in a row. The cards from 3 to 40 are dark, and the cards from 47 to 90 are bright.">
+      <svg id="drawing" aria-hidden="true"></svg>
+    </div>
+    <div class="side">
+      <h2>Ask this one-minute video about binary search</h2>
+      <div id="questions" role="group" aria-label="Questions"></div>
+      <div id="answer" role="status"></div>
+      <noscript><p>The questions need JavaScript. <a href="https://github.com/otherland223/plasticity#readme">The README shows an answer as a picture.</a></p></noscript>
+    </div>
+    <p class="small">These are 5 of the 20 test answers from Claude Opus 5.6, recorded on 30 December 2026. In the player, you ask your own questions. A drawing can cover a part of the text.</p>
+  </section>
+
+  <section class="how">
+    <div>
+      <h2>Why it can point</h2>
+      <p>The video has a folder with its script, sources, code and the positions of named objects. The model gets the paused picture and the parts of the folder that fit your question.</p>
+    </div>
+    <div>
+      <h2>You can see what was checked</h2>
+      <p>Two AI reviewers look for errors, and a third decides. Every objection is in <a href="https://github.com/otherland223/plasticity/tree/main/examples/binary_search/review">a public record</a>. No human expert takes part, so errors can remain.</p>
+    </div>
+    <div>
+      <h2>Make your own</h2>
+      <p>You write the video in Python with Manim. Plasticity adds the voice, the fact check and the player. It cannot answer questions about videos that exist already.</p>
+    </div>
+  </section>
+
+  <p class="get"><a class="button" href="https://github.com/otherland223/plasticity#try-it">Try it on your computer</a></p>
+</main>
+<footer>
+  <a href="https://github.com/otherland223/plasticity#limits">Limits</a>
+  <a href="https://github.com/otherland223/plasticity/blob/main/docs/guide.md">Guide</a>
+  <a href="requirements/project/docs/requirements/requirements.sdoc.html">Requirements</a>
+  <span>MIT licence</span>
+</footer>
+</body>
+</html>
