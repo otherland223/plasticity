@@ -6,6 +6,7 @@ Press `/` to type a question, and `Esc` to continue the video.
 
 - **Times** in an answer are buttons. Click one to play the video from there.
 - **The board** shows a different moment, or two side by side, with notes. Press `Esc` to go back to your picture.
+- **A changed picture** plays step by step when you ask "what if" or "what happens when". The numbers and the arrow keys go to one step. The AI makes it for your question, and nobody checked its facts.
 - **The map** below the video shows the topic. In the example, it shows how many cards can still be the correct one. Move the mouse along it to see each moment.
 
 ## Make your own video

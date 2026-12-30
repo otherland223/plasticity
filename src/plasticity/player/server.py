@@ -35,6 +35,7 @@ from starlette.staticfiles import StaticFiles
 
 from ..llm import Image, LLMError
 from .board import read_board
+from .change import read_change
 from .context import Bundle, build_request
 from .overlay import BlockFilter, place, read_shapes
 from .voice import SOUND_TYPES, Sentences
@@ -44,6 +45,7 @@ MAX_BODY = 6_000_000
 MAX_QUESTION = 2000
 MAX_HISTORY = 12  # messages
 MAX_HISTORY_TEXT = 6000
+MAX_SHOWN = 1200
 MAX_AT_ONCE = 3
 PAGE_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
                "media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -79,7 +81,7 @@ def parse_question(body, duration):
         at = h.get("t")
         history.append({"role": h["role"], "text": h["text"][:MAX_HISTORY_TEXT],
                         "t": at if isinstance(at, (int, float)) and 0 <= at <= duration + 1 else None,
-                        "shown": shown[:300] if isinstance(shown := h.get("shown"), str) else ""})
+                        "shown": shown[:MAX_SHOWN] if isinstance(shown := h.get("shown"), str) else ""})
     history = history[-MAX_HISTORY:]
     while history and history[0]["role"] != "user":
         history.pop(0)
@@ -298,6 +300,8 @@ class Answering:
                 continue  # one of each kind for an answer
             if kind == "board":
                 found = {"pictures": read_board(block, self.bundle, self.now)}
+            elif kind == "change":
+                found = read_change(block, self.bundle, self.now) or {}
             else:
                 found = {"shapes": place(read_shapes(block), self.anchors)}
             if any(found.values()):

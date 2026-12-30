@@ -1,5 +1,6 @@
 import { clock, render, webLink } from "./answer.js";
 import { boardIsOpen, closeBoard, describeBoard, inWords, showBoard } from "./board.js";
+import { lastPicture, showChange, stepsInWords } from "./change.js";
 import { clearDrawing, describe, draw } from "./drawing.js";
 import { createJourney } from "./journey.js";
 import { canRecord, onReading, playNext, prepareSound, record, stopReading } from "./sound.js";
@@ -177,6 +178,7 @@ async function ask(text) {
       if (name === "text") { full += data.text; show(); }
       if (name === "overlay") showDrawing(entry, answer, t, data.shapes);
       if (name === "board") { shown = inWords(data.pictures); showMoments(entry, answer, t, data.pictures, aloud); }
+      if (name === "change") { shown = stepsInWords(data); showSteps(entry, answer, t, data); }
       if (name === "citation") sources.set(data.url, data);
       if (name === "audio" && data.wav_b64) await playNext(data.wav_b64);
       if (name === "audio" && data.error) fail(`${data.error}. The answer is only written.`);
@@ -194,7 +196,7 @@ async function ask(text) {
     history.push({ role: "user", text, t }, { role: "assistant", text: full, shown });
   } catch (e) {
     if (e.name === "AbortError") { finished = true; show(); answer.classList.remove("waiting"); $("status").textContent = "Stopped."; }
-    else fail(e instanceof TypeError ? "The server does not answer. Is it still running?" : e.message);
+    else fail(e instanceof TypeError && !full ? "The server does not answer. Is it still running?" : e.message);
   }
   running = null;
   send.textContent = "Ask";
@@ -240,6 +242,20 @@ function showMoments(entry, answer, t, pictures, muted) {
   for (const canvas of small) Object.assign(canvas, { width: 240, height: Math.round(240 * manifest.video.height / manifest.video.width) });
   const onReady = (clip, i) => small[i].getContext("2d").drawImage(clip, 0, 0, small[i].width, small[i].height);
   if (video.paused && Math.abs(video.currentTime - t) < 0.05) show({ muted, onReady });
+}
+
+/** Plays the changed picture on the board and leaves a small picture of the result in the conversation. */
+function showSteps(entry, answer, t, data) {
+  const button = document.createElement("button"), views = document.createElement("span");
+  Object.assign(button, { type: "button", className: "recall", title: "Show this again" });
+  views.className = "views";
+  views.append(lastPicture(data));
+  button.append(views, data.steps.at(-1).say);
+  button.addEventListener("click", () => goBack(t, () => { stopReading(); showChange(data); keepInView(null); }));
+  const words = document.createElement("p");
+  Object.assign(words, { className: "unseen", textContent: stepsInWords(data) });
+  answer.after(words, button);
+  if (video.paused && Math.abs(video.currentTime - t) < 0.05) { showChange(data); keepInView(entry); }
 }
 
 // @relation(R-PLAY-3, scope=range_start)

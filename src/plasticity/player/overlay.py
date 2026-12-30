@@ -11,7 +11,7 @@ import json
 
 from jsonschema import Draft202012Validator
 
-OPEN, CLOSE = {"```overlay": "overlay", "```board": "board"}, "```"
+OPEN, CLOSE = {"```overlay": "overlay", "```board": "board", "```change": "change"}, "```"
 MAX_SHAPES = 12
 MAX_BLOCK = 20_000  # characters
 MAX_TEXT = 60

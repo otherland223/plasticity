@@ -37,6 +37,18 @@ export function closeBoard() {
 
 export const boardIsOpen = () => Boolean(open);
 
+/** Empties the board for something new and puts the viewer's picture into the corner. Returns the board. */
+export function occupyBoard(kind, stop) {
+  closeBoard();
+  clearDrawing();
+  board.className = kind;
+  back.textContent = `Back to ${clock(video.currentTime)}`;
+  board.hidden = back.hidden = false;
+  screen.classList.add("staged");
+  open = { stop };
+  return board;
+}
+
 /** One moment: the picture, what is drawn on it, and its notes. `ready` is called when it stands still for the first time. */
 function moment(picture, { muted, onReady }) {
   const { at, from, shapes, notes } = picture;
@@ -86,10 +98,8 @@ function moment(picture, { muted, onReady }) {
 
 /** `muted`: the answer is being read aloud. `seek` leaves the board and plays the video from a time. */
 export function showBoard(pictures, { muted = false, seek, onPlay, onReady = () => {} }) {
-  closeBoard();
-  clearDrawing();
   const alone = pictures.length === 1;
-  board.className = alone ? "one" : "two";
+  occupyBoard(alone ? "one" : "two", () => { size.disconnect(); for (const m of moments) m.stop(); });
   const moments = pictures.map((p, i) => moment(p, { muted: muted || video.muted, onReady: (clip) => onReady(clip, i) }));
   const lines = document.createElementNS(SVG, "svg");
   lines.setAttribute("class", "lines");
@@ -153,10 +163,6 @@ export function showBoard(pictures, { muted = false, seek, onPlay, onReady = () 
   const size = new ResizeObserver(connect);
   size.observe(board);
 
-  back.textContent = `Back to ${clock(video.currentTime)}`;
-  board.hidden = back.hidden = false;
-  screen.classList.add("staged");
-  open = { stop: () => { size.disconnect(); for (const m of moments) m.stop(); } };
   if (alone && pictures[0].from !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) moments[0].play();
   document.fonts.ready.then(() => { if (open) connect(); });
 }

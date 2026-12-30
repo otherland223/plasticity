@@ -3,7 +3,7 @@
 **Pause an explainer video, ask a question, and see the answer in the picture.**
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
-[![Requirements](https://img.shields.io/badge/requirements-31-blue)](https://otherland223.github.io/plasticity/requirements/)
+[![Requirements](https://img.shields.io/badge/requirements-33-blue)](https://otherland223.github.io/plasticity/requirements/)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <p align="center">
@@ -12,7 +12,7 @@
 
 <sub>This is a real question with a real answer from Claude Opus 5.6. [Try more recorded answers in your browser.](https://otherland223.github.io/plasticity/) The label "40 is below 61" covers a part of the text "look 1". This can occur.</sub>
 
-Plasticity makes explainer videos and plays them. Pause a video at any time and ask about the picture. A language model answers, and it can draw on the picture or show a different moment.
+Plasticity makes explainer videos and plays them. Pause a video at any time and ask about the picture. A language model answers. It can draw on the picture, change the picture step by step, or show a different moment.
 
 This works because each video has a folder with its background: the script, the sources, the code, the positions of named objects, and the record of a fact check. This folder is called a **bundle**.
 
@@ -76,7 +76,8 @@ Claude Opus 5.6 passed all [20 test questions](examples/binary_search/questions.
 
 - This is version 0.x with one example video of one minute. The file formats can change.
 - The player works only with videos that you make with Plasticity.
-- Answers can be wrong, and drawings can cover a part of the picture.
+- Answers can be wrong, and so can changed pictures. Drawings can cover a part of the picture.
+- A picture can only change if it stood still when you paused. Photos and 3D scenes cannot change.
 - Automatic tests use Linux and Chromium. Firefox was tried by hand. There were no tests on Windows, macOS, Safari or a real phone.
 - Do not open the player to the internet. [SECURITY.md](SECURITY.md) gives the reasons.
 - The paused picture, the conversation and the texts of the bundle go to the model that you select. With a local model, they stay on your computer.

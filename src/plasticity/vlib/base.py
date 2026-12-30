@@ -9,11 +9,12 @@ from manim import *  # noqa: F403
 from .anchors import AnchorLog
 from .helpers import BG, T, fit, pipeline_strip
 from .settings import settings
+from .shapes import ShapeLog
 from .spoken import speakable
 from .tts import engine, tts
 
 SCRIPT_LOG = "script.jsonl"  # in the project directory, which is the working directory of a render
-SCENE_INFO = Path("build") / "scenes"  # one file per scene: chapter title, voice and anchors
+SCENE_INFO = Path("build") / "scenes"  # one file per scene: chapter title, voice, anchors and shapes
 
 
 class Base(Scene):
@@ -25,12 +26,16 @@ class Base(Scene):
         self.cap_until = 0.0
         self.voice_from, self.voice_length = 0.0, 0.0
         self.anchored = {}
-        self.anchor_log = AnchorLog()
+        self.anchor_log, self.shape_log = AnchorLog(), ShapeLog()
 
     def play(self, *args, **kwargs):
-        self.anchor_log.snapshot(self)  # also before, for objects that were added or changed without animation
+        self.snapshot()  # also before, for objects that were added or changed without animation
         super().play(*args, **kwargs)
+        self.snapshot()
+
+    def snapshot(self):
         self.anchor_log.snapshot(self)
+        self.shape_log.snapshot(self)
 
     def anchor(self, name, mob):
         """Give an object a name of your own for the player. Variables of construct() have one already."""
@@ -40,7 +45,7 @@ class Base(Scene):
         super().tear_down()
         info = {"title": settings.stages_long[self.stage] if self.stage is not None else None,
                 "voice": {"engine": engine(), "name": settings.voice, "speed": settings.speed},
-                "anchors": self.anchor_log.finish()}
+                "anchors": self.anchor_log.finish(), "shapes": self.shape_log.finish()}
         SCENE_INFO.mkdir(parents=True, exist_ok=True)
         (SCENE_INFO / f"{type(self).__name__}.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
 
@@ -72,8 +77,8 @@ class Base(Scene):
         new = fit(T(s, 26, GREY_A, line_spacing=0.9), 12.8).to_edge(DOWN, buff=0.3)
         if self.cap is not None:  # sequential, so two captions never overlap on screen
             self.play(FadeOut(self.cap, shift=0.12 * UP), run_time=0.25)
+        self.cap = new  # known before it appears, so that it is not taken for a part of the picture
         self.play(FadeIn(new, shift=0.12 * UP), run_time=0.35)
-        self.cap = new
         self.cap_until = self.now() + dur + settings.hold + extra
 
     def wait_until_said(self, share):

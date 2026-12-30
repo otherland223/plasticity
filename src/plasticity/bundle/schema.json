@@ -18,6 +18,40 @@
         "spoken": {"type": "string", "minLength": 1}
       }
     },
+    "scene_shapes": {
+      "description": "One scene: outlines and leaves are stored once, each state lists its leaves in drawing order",
+      "type": "object", "required": ["paths", "leaves", "names", "states"], "additionalProperties": false,
+      "properties": {
+        "paths": {"type": "array", "items": {"type": "string", "pattern": "^[Mlcz0-9 -]*$"}},
+        "leaves": {"type": "array", "items": {
+          "type": "object", "required": ["kind", "at", "size", "pieces"], "additionalProperties": false,
+          "properties": {
+            "kind": {"enum": ["text", "line", "arrow", "shape"]},
+            "at": {"$ref": "#/$defs/pair"},
+            "size": {"$ref": "#/$defs/pair"},
+            "pieces": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
+              {"type": "array", "items": {"type": "integer", "minimum": 0}},
+              {"description": "fill, its opacity, stroke, its opacity, stroke width", "type": "array", "minItems": 5, "maxItems": 5,
+               "prefixItems": [{"$ref": "#/$defs/color"}, {"type": "number"}, {"$ref": "#/$defs/color"}, {"type": "number"}, {"type": "number"}]}]}},
+            "text": {"type": "string"},
+            "font": {"type": "string"},
+            "em": {"description": "font size of Manim", "type": "number"},
+            "ends": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/pair"}}}}},
+        "names": {"type": "array", "items": {"type": "object", "additionalProperties": {
+          "description": "places in the list of leaves of a state", "type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}}}},
+        "states": {"type": "array", "minItems": 1, "items": {
+          "type": "object", "required": ["t0", "t1", "view", "leaves", "names", "axes"], "additionalProperties": false,
+          "properties": {
+            "t0": {"$ref": "#/$defs/seconds"}, "t1": {"$ref": "#/$defs/seconds"},
+            "view": {"description": "middle, width and height of the camera", "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+            "leaves": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+            "names": {"type": "integer", "minimum": 0},
+            "axes": {"type": "object", "additionalProperties": {
+              "description": "place of the origin, length of one unit", "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}}}}}
+      }
+    },
+    "pair": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "color": {"type": "string", "pattern": "^(#[0-9a-f]{6})?$"},
     "anchor": {
       "type": "object",
       "required": ["scene", "name", "text", "t0", "t1", "box"],
@@ -94,6 +128,7 @@
     "narration": {"$ref": "#/$defs/path"},
     "captions": {"$ref": "#/$defs/path"},
     "anchors": {"$ref": "#/$defs/path"},
+    "shapes": {"description": "The outlines of the calm moments, so that an answer can change the picture. Optional.", "$ref": "#/$defs/path"},
     "context": {
       "type": "object", "required": ["scenes", "script"], "additionalProperties": false,
       "properties": {

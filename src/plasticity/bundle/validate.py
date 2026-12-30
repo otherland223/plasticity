@@ -58,6 +58,8 @@ def _check_files(root, m):
     listed = m["files"]
     named = [m["video"]["path"], m["narration"], m["captions"], m["anchors"], m["prompt_prefix"],
              *m["context"].values(), *(c["keyframe"]["path"] for c in m["chapters"])]
+    if "shapes" in m:
+        named.append(m["shapes"])
     errors += [f"{f}: named in the manifest but not in its file list" for f in named if f not in listed]
     present = set()
     for p in root.rglob("*"):
@@ -78,6 +80,15 @@ def _check_files(root, m):
                 if hit:
                     errors.append(f"{f}:{n}: contains a private path ({hit[0]})")
     return errors
+
+
+def _loose_ends(s):
+    """Numbers in the shapes of a scene that point to nothing."""
+    ok = (all(i < len(s["paths"]) for leaf in s["leaves"] for outlines, _ in leaf["pieces"] for i in outlines)
+          and all(i < len(s["leaves"]) for a in s["states"] for i in a["leaves"])
+          and all(a["names"] < len(s["names"]) for a in s["states"])
+          and all(i < len(a["leaves"]) for a in s["states"] for at in s["names"][a["names"]].values() for i in at))
+    return [] if ok else ["a number points to nothing"]
 
 
 def _check_content(root, m):
@@ -143,6 +154,13 @@ def _check_content(root, m):
             errors.append(f"{m['anchors']}[{i}]: {a['name']} has an empty box")
         if not bad and not (a["t0"] < a["t1"] and inside(a["scene"], a["t0"], a["t1"])):
             errors.append(f"{m['anchors']}[{i}]: {a['name']} is outside its chapter {a['scene']}")
+
+    if "shapes" in m:
+        for scene, s in json.loads((root / m["shapes"]).read_text(encoding="utf-8")).items():
+            bad = _check(s, f"{m['shapes']}: {scene}", "scene_shapes") or _loose_ends(s)
+            errors += [b if b.startswith(m["shapes"]) else f"{m['shapes']}: {scene}: {b}" for b in bad]
+            if not bad and not all(inside(scene, a["t0"], a["t1"]) for a in s["states"]):
+                errors.append(f"{m['shapes']}: {scene}: a state is outside the chapter")
 
     if "sources" in m["context"]:
         sources = json.loads((root / m["context"]["sources"]).read_text(encoding="utf-8"))

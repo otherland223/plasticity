@@ -41,7 +41,8 @@ def test_valid_and_complete(bundle):
     # no warning about the review: the published audit trail of the example belongs to exactly this narration
     assert warnings == ["companion page links to ../video.mp4, which is not in the bundle"]
     assert {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()} == {
-        "manifest.json", "video.mp4", "narration.jsonl", "captions.vtt", "anchors.json", "prompt_prefix.md",
+        "manifest.json", "video.mp4", "narration.jsonl", "captions.vtt", "anchors.json", "shapes.json",
+        "prompt_prefix.md",
         "context/brief.md", "context/scenes.py", "context/script.md", "context/sources.json",
         "context/adjudication.md", "context/review.json",
         "companion/index.html", "companion/frames/a.png", "keyframes/S01_Halving.jpg", "keyframes/S02_Counting.jpg"}
@@ -226,3 +227,35 @@ def test_wrong_journey_is_refused(tmp_path, stops):
     path.write_text(json.dumps({"stops": [{"line": n, "label": "x", "band": [0, 1]} for n in stops]}))
     with pytest.raises(RuntimeError, match="journey.json"):
         _journey(path, [{"t_abs": i} for i in range(8)])
+
+
+def test_shapes_of_the_calm_moments(bundle):
+    """@relation(R-BUN-6, scope=function)"""
+    shapes = json.loads((bundle[0] / "shapes.json").read_text())
+    assert set(shapes) == {"S01_Halving", "S02_Counting"}
+    s = shapes["S01_Halving"]
+    state = next(a for a in s["states"] if a["t0"] <= 13 <= a["t1"])
+    (card,) = [i for i in s["names"][state["names"]]["cards[10]"] if s["leaves"][state["leaves"][i]]["kind"] == "text"]
+    assert s["leaves"][state["leaves"][card]]["text"] == "61"
+    captions = {row["caption"] for row in map(json.loads, (bundle[0] / "narration.jsonl").read_text().splitlines())}
+    seen = {leaf.get("text", "") for part in shapes.values() for leaf in part["leaves"]}
+    assert not captions & seen and "looking for 61" in seen  # the caption is not a part of the picture
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s["states"][0]["leaves"].append(9999),
+    lambda s: s["leaves"][0]["pieces"][0][1].__setitem__(0, "url(https://evil.example)"),
+    lambda s: s["paths"].__setitem__(0, '"><script>'),
+    lambda s: s["states"][0].update(t1=500),
+])
+def test_wrong_shapes_are_found(bundle, tmp_path, change):
+    """@relation(R-BUN-6, R-BUN-3, scope=function)"""
+    copy = shutil.copytree(bundle[0], tmp_path / "bundle")
+    shapes = json.loads((copy / "shapes.json").read_text())
+    change(shapes["S01_Halving"])
+    (copy / "shapes.json").write_text(json.dumps(shapes))
+    m = json.loads((copy / "manifest.json").read_text())
+    m["files"]["shapes.json"] = sha256(copy / "shapes.json")
+    (copy / "manifest.json").write_text(json.dumps(m))
+    errors = validate_bundle(copy)
+    assert errors and all("shapes.json" in e for e in errors)

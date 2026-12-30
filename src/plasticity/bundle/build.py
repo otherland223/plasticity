@@ -176,7 +176,7 @@ def _fill(out, scene_file, title, language):
     stream = streams(video)["video"]
     num, den = map(int, stream["r_frame_rate"].split("/"))
 
-    voices, anchors, chapter_list = [], [], []
+    voices, anchors, chapter_list, shapes = [], [], [], {}
     narrated = {r["scene"] for r in rows}
     for ch in chapters:
         scene, info_file = ch["scene"], build / "scenes" / f"{ch['scene']}.json"
@@ -188,6 +188,10 @@ def _fill(out, scene_file, title, language):
         for a in info.get("anchors", []):
             anchors.append({"scene": scene, "name": a["name"], "text": a["text"], "t0": round(ch["start"] + a["t0"], 3),
                             "t1": round(ch["start"] + a["t1"], 3), "box": a["box"]})
+        if (drawn := info.get("shapes")) and drawn["states"]:
+            states = [{**s, "t0": round(ch["start"] + s["t0"], 3), "t1": round(ch["start"] + s["t1"], 3)}
+                      for s in drawn["states"]]
+            shapes[scene] = {**drawn, "states": states}
         t = round(ch["start"] + keyframe_offset(ch["duration"]), 3)
         keyframe = f"keyframes/{scene}.jpg"
         grab_frame(video, t, out / keyframe, KEYFRAME_WIDTH)
@@ -203,6 +207,8 @@ def _fill(out, scene_file, title, language):
     write("narration.jsonl", "".join(json.dumps({k: r[k] for k in fields}, ensure_ascii=False) + "\n" for r in rows))
     write("captions.vtt", vtt(rows))
     write("anchors.json", json.dumps(anchors, ensure_ascii=False, separators=(",", ":")) + "\n")
+    if shapes:
+        write("shapes.json", json.dumps(shapes, ensure_ascii=False, separators=(",", ":")) + "\n")
     write("context/scenes.py", scene_file.read_text(encoding="utf-8"))
     write("context/script.md", script_md(chapter_list, rows))
     context = {"scenes": "context/scenes.py", "script": "context/script.md"}
@@ -244,6 +250,8 @@ def _fill(out, scene_file, title, language):
         "context": context, "prompt_prefix": "prompt_prefix.md",
         "files": {f: sha256(out / f) for f in files},
     }
+    if shapes:
+        manifest["shapes"] = "shapes.json"
     if (project / "journey.json").exists():
         manifest["journey"] = _journey(project / "journey.json", rows)
     write("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")

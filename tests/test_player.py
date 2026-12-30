@@ -194,6 +194,31 @@ def test_moment_for_the_board(example_bundle):
     assert "showed on the board: 0:13. Look 1) y" in fake.requests[1].messages[-1].parts[-1]
 
 
+def test_changed_picture(example_bundle):
+    """@relation(R-ASK-9, scope=function)"""
+    steps = [{"say": "Look for 90.", "set": {"goal": {"text": "looking for 90"}}},
+             {"say": "Found.", "set": {"cards[14]": {"color": "green"}}}]
+    block = f'```change\n{json.dumps({"steps": steps})}\n```'
+    fake = Fake(f"Here.\n{block}\nMore.{block}")
+    got = events(client(example_bundle, fake).post("/api/ask", json={"t": 13, "question": "x"}))
+    assert "".join(d["text"] for e, d in got if e == "text") == "Here.\n\nMore."
+    (change,) = [d for e, d in got if e == "change"]  # one for an answer
+    assert [s["say"] for s in change["steps"]] == ["Look for 90.", "Found."]
+    assert [s["text"] for s in change["steps"][0]["changed"].values()] == ["looking for 90"]
+    asked = fake.requests[0]
+    moment = "".join(p for p in asked.messages[-1].parts if isinstance(p, str))
+    assert '- goal: text "looking for 61" yellow' in moment.split("<objects_to_change>")[1]
+    assert "Changing the picture" in asked.system
+
+
+def test_a_wrong_change_leaves_only_the_words(example_bundle):
+    """@relation(R-ASK-9, scope=function)"""
+    fake = Fake('Here.\n```change\n{"steps": [{"say": "x", "set": {"nobody": {"color": "red"}}}]}\n```\nMore.')
+    got = events(client(example_bundle, fake).post("/api/ask", json={"t": 13, "question": "x"}))
+    assert not [e for e, _ in got if e in ("change", "error")]
+    assert "".join(d["text"] for e, d in got if e == "text") == "Here.\n\nMore."
+
+
 def test_only_pages_that_the_search_returned_become_links(example_bundle):
     """@relation(R-ASK-4, scope=function)"""
     good, other = "https://a.example/x", "https://b.example/"

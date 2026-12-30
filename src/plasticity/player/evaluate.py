@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..llm import LLMError, Message, Request
 from .board import read_board
+from .change import read_change
 from .context import Bundle, build_request
 from .overlay import BlockFilter, place, read_shapes
 
@@ -21,8 +22,8 @@ LINK = re.compile(r"\]\(t=(\d+(?:\.\d+)?)\)")
 AT_ONCE = 4
 SLACK = 3  # seconds that a link may miss its line
 JUDGE = """You check answers of an assistant that explains a video. You get the script of the video and a list of
-questions with the expected content and the given answer. An answer can also show moments of the video with notes; they
-belong to it ("shown").
+questions with the expected content and the given answer. An answer can also show moments of the video with notes, or
+change the picture in steps; they belong to it ("shown").
 - correct: the answer contains the expected content and nothing false. Other words and extra true remarks are fine.
 - grounded: the answer does not claim that the video says or shows something that it does not. Knowledge from outside is
   fine if the answer makes clear that it is not from the video, or if it is simple reasoning from what the video shows.
@@ -62,9 +63,12 @@ def evaluate(folder, questions, provider, judge=None, effort="low"):
         now = row["t_abs"] + row["dur"] - 0.05
         shapes = [s for kind, b in blocks if kind == "overlay" for s in read_shapes(b)]
         boards = [read_board(b, bundle, now) for kind, b in blocks if kind == "board"]
+        changes = [read_change(b, bundle, now) for kind, b in blocks if kind == "change"]
+        steps = [[s["say"] for s in c["steps"]] if c else None for c in changes]
         drawn = place(shapes, bundle.visible(now))
-        return {**q, "answer": text, "overlay_blocks": len(blocks) - len(boards), "shapes": len(shapes), "drawn": drawn,
-                "boards": boards,
+        return {**q, "answer": text, "overlay_blocks": sum(k == "overlay" for k, _ in blocks),
+                "shapes": len(shapes), "drawn": drawn,
+                "boards": boards, "changes": steps,
                 "seconds": round(time.monotonic() - started, 1),
                 "first_text": round(first[0], 1) if first else None, "cost_usd": reply.cost_usd,
                 "link_problem": link_problem(text, bundle.rows, bundle.duration, q.get("link_to_line"))}
@@ -72,7 +76,8 @@ def evaluate(folder, questions, provider, judge=None, effort="low"):
     with ThreadPoolExecutor(AT_ONCE) as pool:
         results = list(pool.map(ask, questions))
     cases = [{"id": i, **{k: r[k] for k in ("question", "expect", "answer")},
-              "shown": [[p["caption"], *(n["text"] for n in p["notes"])] for b in r["boards"] for p in b],
+              "shown": [[p["caption"], *(n["text"] for n in p["notes"])] for b in r["boards"] for p in b]
+              + [c for c in r["changes"] if c],
               "said_just_before": bundle.rows[r["line"] - 1]["spoken"]} for i, r in enumerate(results, 1)]
     reply = (judge or provider).complete(Request(JUDGE, [Message("user", [
         f"<script>\n{bundle.text(bundle.manifest['context']['script'])}\n</script>\n\n"

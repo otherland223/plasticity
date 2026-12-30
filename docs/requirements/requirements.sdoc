@@ -137,6 +137,17 @@ RATIONALE: >>>
 Then a change in the folder means a change in the video.
 <<<
 
+[REQUIREMENT]
+UID: R-BUN-6
+STATUS: Implemented
+TITLE: The shapes of the calm moments
+STATEMENT: >>>
+For each moment without movement, a bundle shall contain the outlines, colours, texts and names of the things in the picture.
+<<<
+RATIONALE: >>>
+A new picture can then be made from the old one in a moment, without rendering and without running the scene file.
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -299,6 +310,17 @@ An answer shall be able to show one moment of the video, or two side by side, in
 <<<
 RATIONALE: >>>
 The column with the text is too narrow for pictures, and a jump in the video loses the place.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-9
+STATUS: Implemented
+TITLE: Answers that change the picture
+STATEMENT: >>>
+An answer shall be able to change the paused picture in steps that the viewer can watch one by one: move, recolour, resize, fade and copy what is there, write other words, and add new things. If one step is wrong, no step shall be shown. The result shall say that it was made for this question and is not fact-checked.
+<<<
+RATIONALE: >>>
+"What if" and "what happens next" are easier to see than to read. A picture that is half right is a wrong picture.
 <<<
 
 [[/SECTION]]

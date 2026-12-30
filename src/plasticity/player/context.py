@@ -12,10 +12,12 @@ from pathlib import Path
 from ..bundle.build import clock
 from ..llm import Image, Message, Request
 from ..render.media import grab_frame
+from .change import Picture, Refused
 
 BEFORE, AFTER = 45, 15  # seconds of narration around the paused moment
 FRAME_WIDTH = 1280
 MAX_OBJECTS = 20_000  # characters
+MAX_CHANGEABLE = 12_000
 
 
 class Bundle:
@@ -25,8 +27,11 @@ class Bundle:
         self.duration = m["video"]["duration"]
         self.rows = [json.loads(line) for line in self.text(m["narration"]).splitlines()]
         self.anchors = json.loads(self.text(m["anchors"]))
+        self.shapes = json.loads(self.text(m["shapes"])) if "shapes" in m else {}
         self.code = self.text(m["context"]["scenes"])
-        self.system = ((files("plasticity.player") / "system.md").read_text(encoding="utf-8").strip()
+        rules = files("plasticity.player")
+        self.system = ((rules / "system.md").read_text(encoding="utf-8").strip()
+                       + ("\n\n" + (rules / "change.md").read_text(encoding="utf-8").strip() if self.shapes else "")
                        + "\n\n" + self.text(m["prompt_prefix"]) + "\n\n" + self._objects())
 
     def text(self, name):
@@ -59,6 +64,13 @@ class Bundle:
     def visible(self, t):
         return [a for a in self.anchors if a["t0"] <= t <= a["t1"]]
 
+    def picture(self, t):
+        """The shapes of the calm moment closest to `t`, or None."""
+        scene = self.shapes.get(self.chapter(t)["scene"])
+        if not scene:
+            return None
+        return Picture(scene, min(scene["states"], key=lambda s: max(s["t0"] - t, t - s["t1"], 0)))
+
     def scene_code(self, scene):
         """The code of one scene, with what all scenes share, but without the other scenes."""
         others = {c["scene"] for c in self.manifest["chapters"]} - {scene}
@@ -76,11 +88,35 @@ def _moment(bundle, t):
         lines.append(f"[{clock(r['t_abs'])}, t={r['t_abs']:.0f}] ({when}) {r['spoken']}")
     objects = [f"- {a['name']}: {a['text'] or '(no text)'}; left {a['box'][0]:.0%}, top {a['box'][1]:.0%}, "
                f"right {a['box'][2]:.0%}, bottom {a['box'][3]:.0%}" for a in bundle.visible(t)]
+    changeable = _changeable(bundle, t)
     return (f"<paused_at>{clock(t)} (t={t:.0f}) of {clock(bundle.duration)}, in the chapter "
             f"\"{chapter['title']}\"</paused_at>\n"
             f"<narration_around_this_moment>\n{chr(10).join(lines)}\n</narration_around_this_moment>\n"
             f"<objects_on_screen>\n{chr(10).join(objects) or 'unknown: something is moving'}\n</objects_on_screen>\n"
+            f"{changeable}"
             f"<code_of_this_scene>\n{bundle.scene_code(chapter['scene'])}\n</code_of_this_scene>")
+
+
+def _changeable(bundle, t):
+    try:
+        picture = bundle.picture(t)
+    except (Refused, LookupError, TypeError, ValueError):  # a broken bundle can still be asked
+        return ""
+    if picture is None:
+        return ""
+    lines, size = [], 0
+    for line in picture.describe():
+        size += len(line)
+        if size > MAX_CHANGEABLE:
+            lines.append("- (more objects are left out)")
+            break
+        lines.append(line)
+    (x, y, w, h), axes = picture.view, picture.axes
+    about = (f"The picture reaches from {x - w / 2:.1f} to {x + w / 2:.1f}, "
+             f"and from {y - h / 2:.1f} at the bottom to {y + h / 2:.1f}.")
+    if axes:
+        about += f" Axes: {', '.join(axes)}."
+    return f"<objects_to_change>\n{about}\n{chr(10).join(lines)}\n</objects_to_change>\n"
 
 
 SEARCH = """<web_search>

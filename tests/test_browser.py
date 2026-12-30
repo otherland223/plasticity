@@ -10,7 +10,9 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import PIL.Image
+import PIL.ImageFilter
 import pytest
 import uvicorn
 
@@ -19,7 +21,7 @@ from plasticity.llm import Image, LLMError
 from plasticity.llm.base import Provider, Reply
 from plasticity.player import create_app
 from plasticity.player.voice import Voice
-from plasticity.render.media import ffmpeg
+from plasticity.render.media import ffmpeg, grab_frame
 
 pytestmark = pytest.mark.render
 playwright = pytest.importorskip("playwright.sync_api")
@@ -530,3 +532,75 @@ def test_board_does_not_move_by_itself_when_the_reader_switched_that_off(page, s
     page.keyboard.press("Enter")
     until(page, "document.querySelector('#board video').played.length > 0")
     assert page.evaluate("document.activeElement.className") == "again"
+
+
+def changed(*steps):
+    return ["First.\n```change\n", json.dumps({"steps": steps}), "\n```\nThen more."]
+
+
+STEPS = ({"say": "Now <b>90</b> is wanted.", "set": {"goal": {"text": "looking for 90"}}},
+         {"say": "A copy of 90 goes down.",
+          "add": {"found": {"kind": "copy", "of": "cards[14]", "color": "green",
+                            "at": {"of": "cards[14]", "side": "below", "gap": 0.6}}}},
+         {"say": "All others are out.", "set": {"cards[0..13]": {"opacity": 0.15}}})
+STEP = "document.querySelector('#board .scene')?.dataset.step === '%d'"
+
+
+def test_changed_picture_plays_and_gives_the_place_back(page, server):
+    """@relation(R-ASK-9, scope=function)"""
+    server[1].answer = changed(*STEPS)
+    jump(page, 13.0)
+    ask(page, "What about 90?")
+    until(page, STEP % 1)
+    say = page.locator("#board figcaption strong")
+    assert say.inner_text() == "Now <b>90</b> is wanted."
+    assert "looking for 90" in page.locator("#board .scene text:visible").all_text_contents()
+    until(page, STEP % 2)  # it goes on by itself
+    assert "not fact-checked" in page.inner_text("#board small")
+    page.click("#board .dot:nth-of-type(3)")
+    until(page, STEP % 3)
+    assert page.get_attribute("#board .dot:nth-of-type(3)", "aria-current") == "step"
+    page.keyboard.press("ArrowLeft")
+    until(page, STEP % 2)
+    assert "change" not in page.inner_text(".answer")
+    assert "All others are out." in page.locator(".unseen").last.inner_text()
+    until(page, "document.getElementById('send').textContent === 'Ask'")
+    ask(page, "And then?")
+    until(page, "document.querySelectorAll('.answer').length === 2")
+    assert "3. All others are out." in server[1].requests[1].messages[-1].parts[-1]
+    page.click("#back")
+    page.wait_for_selector("#board", state="hidden")
+    assert page.evaluate("(v => v.paused && v.currentTime)(document.querySelector('#video'))") == 13
+
+
+def test_redrawn_picture_is_the_picture_of_the_video(page, server, example_bundle, tmp_path):
+    """@relation(R-ASK-9, R-BUN-6, scope=function)"""
+    page.emulate_media(reduced_motion="reduce")
+    server[1].answer = changed({"say": "Nothing moves.", "set": {"cards[3]": {"opacity": 0.15}}})
+    jump(page, 13.0)
+    ask(page, "x")
+    until(page, STEP % 1)
+    drawn = PIL.Image.open(io.BytesIO(page.locator("#board .frame").screenshot())).convert("L")
+    grab_frame(example_bundle / "video.mp4", 13.0, tmp_path / "real.png")
+    real = PIL.Image.open(tmp_path / "real.png").convert("L").resize(drawn.size)
+    w, h = drawn.size
+    top = (0, 0, w, int(h * 0.78))  # without the caption
+    a, b = (np.asarray(i.crop(top).filter(PIL.ImageFilter.GaussianBlur(2)), float) for i in (drawn, real))
+    assert np.corrcoef(a.ravel(), b.ravel())[0, 1] > 0.97
+
+
+def test_changed_picture_without_movement_and_on_a_phone(page, server):
+    """@relation(R-ASK-9, R-PLAY-3, scope=function)"""
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 360, "height": 740})
+    server[1].answer = changed({**STEPS[0], "say": "A long sentence for the smallest of all screens. " * 3}, *STEPS[1:])
+    jump(page, 13.0)
+    ask(page, "What about 90?")
+    until(page, STEP % 1)
+    page.wait_for_timeout(2500)
+    assert page.evaluate(STEP % 1)  # the viewer decides when it goes on
+    assert page.evaluate("document.documentElement.scrollWidth") <= 360
+    until(page, "document.getElementById('send').textContent === 'Ask'")
+    frame, words = page.locator("#board .frame").bounding_box(), page.locator("#board figcaption").bounding_box()
+    answer = page.locator(".answer").bounding_box()
+    assert words["y"] >= frame["y"] + frame["height"] - 1 and words["y"] + words["height"] <= answer["y"]
