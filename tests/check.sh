@@ -19,12 +19,16 @@ links() { # every file that the documentation points to exists
   return $r
 }
 json() { for f in $(git ls-files '*.json'); do python3 -m json.tool "$f" > /dev/null || return 1; done; }
+listed() { # GitHub runs every test file
+  for f in tests/test_*.py; do grep -q "$f" .github/workflows/tests.yml || { echo "$f is not in tests.yml"; return 1; }; done
+}
 modules() { for f in src/plasticity/player/static/*.js; do node --check "$f" || return 1; done; }
 say "Python" uvx -q ruff@0.15.0 check
 say "JavaScript" modules
 say "JSON" json
 say "version and list of changes" version
 say "requirements have code and tests" python3 tests/trace.py
+say "every test runs on GitHub" listed
 say "links in the documentation" links
 say "the lock file is up to date" uv lock --check
 exit $bad
