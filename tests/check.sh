@@ -11,9 +11,9 @@ version() { # the same number in the program and at the top of the list of chang
 }
 links() { # every file that the documentation points to exists
   r=0
-  for p in README.md SECURITY.md CHANGES.md; do
+  for p in README.md SECURITY.md CHANGES.md docs/guide.md; do
     for l in $(grep -oE '\]\([^)#: ]+' "$p" | cut -c3-) $(grep -oE 'src="[^":]+"' "$p" | cut -d'"' -f2); do
-      case $l in ../../*|https|http) ;; *) [ -e "$l" ] || { echo "$p: $l does not exist"; r=1; } ;; esac
+      case $l in ../../*|https|http) ;; *) [ -e "$(dirname "$p")/$l" ] || { echo "$p: $l does not exist"; r=1; } ;; esac
     done
   done
   return $r
