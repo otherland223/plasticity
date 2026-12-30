@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: requirements-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   render:
     name: Web pages
@@ -22,7 +22,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/pages
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # a page would be open to everybody, so a private repository gets none
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
     needs: render
     runs-on: ubuntu-latest
     timeout-minutes: 5
