@@ -1,5 +1,7 @@
-"""Check a bundle: its schema, its files, and that the times and places in it fit the video."""
-# Requirements: R-BUN-3
+"""Check a bundle: its schema, its files, and that the times and places in it fit the video.
+
+@relation(R-BUN-3, scope=file)
+"""
 
 import json
 import re

@@ -1,4 +1,4 @@
-// Requirements: R-ASK-3, R-SAFE-2
+// @relation(R-ASK-3, R-SAFE-2, scope=file)
 // Turns the text of an answer into elements. Text goes in only as text nodes, so nothing in an answer can become markup.
 
 const INLINE = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[([^\]\n]{1,60})\]\(t=(\d+(?:\.\d+)?)\)|\[([^\]\n]{1,300})\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g;

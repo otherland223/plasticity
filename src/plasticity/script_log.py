@@ -1,5 +1,7 @@
-"""Read script.jsonl, the narration log that a render writes."""
-# Requirements: R-VID-1
+"""Read script.jsonl, the narration log that a render writes.
+
+@relation(R-VID-1, scope=file)
+"""
 
 import json
 

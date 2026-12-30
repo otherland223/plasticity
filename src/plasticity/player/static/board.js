@@ -1,4 +1,4 @@
-// Requirements: R-ASK-8, R-PLAY-2
+// @relation(R-ASK-8, scope=file)
 // The board: moments of the video in the large picture area, with notes in the free space around them. The viewer's own
 // paused picture waits in the corner. The server has checked the moments and chosen where the lines run.
 import { clock } from "./answer.js";
@@ -16,11 +16,13 @@ function element(parent, tag, className, text) {
   return e;
 }
 
+// @relation(R-PLAY-2, scope=range_start)
 /** What is on the board in words, for people who do not see it and for the next question. */
 export function inWords(pictures) {
   return pictures.map((p) => [`${p.from === undefined ? "" : `${clock(p.from)} to `}${clock(p.at)}`, p.caption,
     ...p.notes.map((n) => n.text)].filter(Boolean).join(". ")).join(" / ");
 }
+// @relation(R-PLAY-2, scope=range_end)
 
 export function closeBoard() {
   if (!open) return;
@@ -159,8 +161,10 @@ export function showBoard(pictures, { muted = false, seek, onPlay, onReady = () 
   document.fonts.ready.then(() => { if (open) connect(); });
 }
 
+// @relation(R-PLAY-2, scope=range_start)
 /** Everything on the board as one sentence for a screen reader. */
 export function describeBoard(pictures) {
   return `Shown on the board: ${inWords(pictures)}. ${pictures.filter((p) => p.shapes.length).map((p) => describe(p.shapes)).join(" ")}`;
 }
+// @relation(R-PLAY-2, scope=range_end)
 back.addEventListener("click", closeBoard);

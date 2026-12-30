@@ -34,7 +34,8 @@ def manifest(folder):
     return json.loads((folder / "manifest.json").read_text())
 
 
-def test_valid_and_complete(bundle):  # R-BUN-1
+def test_valid_and_complete(bundle):
+    """@relation(R-BUN-1, scope=function)"""
     folder, warnings = bundle
     assert validate_bundle(folder) == []
     # no warning about the review: the published audit trail of the example belongs to exactly this narration
@@ -48,8 +49,11 @@ def test_valid_and_complete(bundle):  # R-BUN-1
     assert [c["title"] for c in manifest(folder)["chapters"]] == ["Halve the search", "Count the looks"]
 
 
-def test_keyframes_match_the_stills_of_each_scene(bundle, result, tmp_path):  # R-BUN-1
-    """The keyframe is cut from the joined video at chapter start + x, the still from the scene's own clip at x."""
+def test_keyframes_match_the_stills_of_each_scene(bundle, result, tmp_path):
+    """The keyframe is cut from the joined video at chapter start + x, the still from the scene's own clip at x.
+
+    @relation(R-BUN-1, scope=function)
+    """
     folder, _ = bundle
     stills = {}
     for clip, ch in zip(result["clips"], result["chapters"]):
@@ -61,13 +65,15 @@ def test_keyframes_match_the_stills_of_each_scene(bundle, result, tmp_path):  # 
             assert d <= 6 if scene == ch["scene"] else d >= 12, (ch["scene"], scene, d)
 
 
-def test_building_twice_gives_the_same_bundle(bundle, tmp_path):  # R-BUN-5
+def test_building_twice_gives_the_same_bundle(bundle, tmp_path):
+    """@relation(R-BUN-5, scope=function)"""
     folder, _ = bundle
     again, _ = build_bundle(folder.parent / "video.py", tmp_path / "again")
     assert manifest(again) == manifest(folder)
 
 
-def test_anchor_box_is_where_the_object_is(bundle, tmp_path):  # R-BUN-2
+def test_anchor_box_is_where_the_object_is(bundle, tmp_path):
+    """@relation(R-BUN-2, scope=function)"""
     folder, _ = bundle
     found = [a for a in json.loads((folder / "anchors.json").read_text()) if a["name"] == "cards[10]"]
     assert found[-1]["text"] == "61"
@@ -81,7 +87,8 @@ def test_anchor_box_is_where_the_object_is(bundle, tmp_path):  # R-BUN-2
     assert np.allclose(seen, found[-1]["box"], atol=0.012)
 
 
-def test_moving_objects_have_no_box_and_plain_scenes_are_allowed(tmp_path):  # R-BUN-2
+def test_moving_objects_have_no_box_and_plain_scenes_are_allowed(tmp_path):
+    """@relation(R-BUN-2, scope=function)"""
     (tmp_path / "video.py").write_text("""
 from plasticity.vlib import *
 
@@ -173,7 +180,8 @@ DAMAGE = {
 
 
 @pytest.mark.parametrize("name", DAMAGE)
-def test_damage_is_found(bundle, tmp_path, name):  # R-BUN-3
+def test_damage_is_found(bundle, tmp_path, name):
+    """@relation(R-BUN-3, scope=function)"""
     folder = tmp_path / "bundle"
     shutil.copytree(bundle[0], folder)
     damage, message = DAMAGE[name]
@@ -182,7 +190,8 @@ def test_damage_is_found(bundle, tmp_path, name):  # R-BUN-3
     assert any(message in e for e in errors), errors
 
 
-def test_random_manifests_never_crash_the_validator(bundle, tmp_path):  # R-BUN-3
+def test_random_manifests_never_crash_the_validator(bundle, tmp_path):
+    """@relation(R-BUN-3, scope=function)"""
     folder = tmp_path / "b"
     shutil.copytree(bundle[0], folder)
     good, rng = (folder / "manifest.json").read_text(), random.Random(3)
@@ -203,14 +212,16 @@ def test_random_manifests_never_crash_the_validator(bundle, tmp_path):  # R-BUN-
     assert refused > 100
 
 
-def test_journey(bundle):  # R-PLAY-1, R-PLAY-4
+def test_journey(bundle):
+    """@relation(R-PLAY-1, R-PLAY-4, scope=function)"""
     m = json.loads((bundle[0] / "manifest.json").read_text())
     rows = [json.loads(line) for line in (bundle[0] / "narration.jsonl").read_text().splitlines()]
     assert [s["t"] for s in m["journey"]["stops"]] == [r["t_abs"] for r in rows]
 
 
 @pytest.mark.parametrize("stops", [[9], [0], [2, 1], [1, 1]])
-def test_wrong_journey_is_refused(tmp_path, stops):  # R-BUN-3
+def test_wrong_journey_is_refused(tmp_path, stops):
+    """@relation(R-BUN-3, scope=function)"""
     path = tmp_path / "journey.json"
     path.write_text(json.dumps({"stops": [{"line": n, "label": "x", "band": [0, 1]} for n in stops]}))
     with pytest.raises(RuntimeError, match="journey.json"):

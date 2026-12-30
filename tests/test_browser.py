@@ -134,7 +134,8 @@ def test_page_shows_the_video(page):
     until(page, "document.querySelectorAll('#chapters button')[1].getAttribute('aria-current') === 'true'")
 
 
-def test_question_carries_the_paused_moment_and_frame(page, server):  # R-ASK-1
+def test_question_carries_the_paused_moment_and_frame(page, server):
+    """@relation(R-ASK-1, scope=function)"""
     provider = server[1]
     jump(page, 24.0)
     page.evaluate("document.querySelector('video').play()")
@@ -149,7 +150,8 @@ def test_question_carries_the_paused_moment_and_frame(page, server):  # R-ASK-1
     assert max(frame.getdata()) > 200  # a real frame, not a black canvas
 
 
-def test_time_links_play_the_video_from_there(page, server):  # R-ASK-3
+def test_time_links_play_the_video_from_there(page, server):
+    """@relation(R-ASK-3, scope=function)"""
     server[1].answer = ["See [0:3", "3](t=3", "3) and **the ", "chart**, not [9:59](t=599)."]
     ask(page, "Where?")
     until(page, "document.querySelector('.answer')?.innerText.includes('9:59')")
@@ -161,7 +163,8 @@ def test_time_links_play_the_video_from_there(page, server):  # R-ASK-3
     assert page.evaluate("document.querySelector('video').currentTime") < 37
 
 
-def test_an_answer_cannot_add_markup(page, server):  # R-SAFE-2
+def test_an_answer_cannot_add_markup(page, server):
+    """@relation(R-SAFE-2, scope=function)"""
     text = "<img src=x onerror=\"document.title='owned'\"> [x](javascript:alert(1)) `<b>`\n- one\n- two"
     server[1].answer = [text]
     ask(page, "<script>document.title='owned'</script>")
@@ -185,7 +188,8 @@ def test_follow_up_questions_carry_the_conversation(page, server):
     assert talk[0].parts == ["(paused at 0:12) First?"] and talk[1].parts == ["ok"]
 
 
-def test_stop(page, server):  # R-ASK-5
+def test_stop(page, server):
+    """@relation(R-ASK-5, scope=function)"""
     provider = server[1]
     provider.answer = (f"word{i} " for i in range(10_000))
     ask(page, "Long?")
@@ -197,7 +201,8 @@ def test_stop(page, server):  # R-ASK-5
     assert page.text_content("#status") == "Stopped."
 
 
-def test_error_is_shown_and_the_next_question_works(page, server):  # R-PLAY-2, R-SAFE-5
+def test_error_is_shown_and_the_next_question_works(page, server):
+    """@relation(R-PLAY-2, R-SAFE-5, scope=function)"""
     provider = server[1]
     provider.answer = LLMError("rate limited, try again later")
     ask(page, "x?")
@@ -208,7 +213,8 @@ def test_error_is_shown_and_the_next_question_works(page, server):  # R-PLAY-2, 
     until(page, "document.querySelectorAll('.answer')[1]?.innerText === 'fine'")
 
 
-def test_keyboard(page):  # R-PLAY-1
+def test_keyboard(page):
+    """@relation(R-PLAY-1, scope=function)"""
     page.evaluate("document.querySelector('video').play()")
     page.focus("#position")
     page.keyboard.press("/")
@@ -218,7 +224,8 @@ def test_keyboard(page):  # R-PLAY-1
     until(page, "!document.querySelector('video').paused")
 
 
-def test_phone_has_no_sideways_scrolling(page):  # R-PLAY-3
+def test_phone_has_no_sideways_scrolling(page):
+    """@relation(R-PLAY-3, scope=function)"""
     page.set_viewport_size({"width": 390, "height": 800})
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
 
@@ -241,7 +248,8 @@ def test_controls_leave_the_picture_free(page):
 ARROW = ['Look here.\n```overlay\n[{"shape": "arrow", "anchor": "cards[10]", "text": "<b>61</b>"}]\n```\n', "Yes."]
 
 
-def test_arrow_lands_on_the_object_in_the_picture(page, server, example_bundle):  # R-ASK-2
+def test_arrow_lands_on_the_object_in_the_picture(page, server, example_bundle):
+    """@relation(R-ASK-2, scope=function)"""
     server[1].answer = ARROW
     jump(page, 13.0)
     ask(page, "Which one?")
@@ -277,7 +285,8 @@ def test_answer_read_aloud(page, server):
     page.wait_for_selector("#quiet", state="hidden")
 
 
-def test_spoken_question(page, server):  # R-ASK-6
+def test_spoken_question(page, server):
+    """@relation(R-ASK-6, scope=function)"""
     page.click("#mic")
     until(page, "document.getElementById('mic').textContent === 'Stop and ask'")
     time.sleep(0.8)
@@ -286,7 +295,8 @@ def test_spoken_question(page, server):  # R-ASK-6
     assert "What is that?" in page.inner_text(".ask")
 
 
-def test_links_to_web_pages(page, server):  # R-ASK-4
+def test_links_to_web_pages(page, server):
+    """@relation(R-ASK-4, scope=function)"""
     provider = server[1]
     provider.sources = [{"url": "https://real.example/a_(b)", "title": "A page"}]
     provider.answer = ["See [this](https://real.example/a_(", "b)#c) and [that](https://made-up.example/)."]
@@ -299,7 +309,8 @@ def test_links_to_web_pages(page, server):  # R-ASK-4
     assert provider.requests[0].search
 
 
-def test_journey(page, server):  # R-PLAY-1, R-PLAY-4
+def test_journey(page, server):
+    """@relation(R-PLAY-1, R-PLAY-4, scope=function)"""
     cards = page.locator(".card")
     assert cards.all_inner_texts() == ["40", "68", "53", "61", "15", "30", "1 million"]
     jump(page, 18.0)
@@ -330,7 +341,8 @@ def test_journey(page, server):  # R-PLAY-1, R-PLAY-4
     until(page, "document.querySelector('video').currentTime === 0")
 
 
-def test_map_previews_the_moment_under_the_mouse(page):  # R-PLAY-4
+def test_map_previews_the_moment_under_the_mouse(page):
+    """@relation(R-PLAY-4, scope=function)"""
     area = page.locator("#map").bounding_box()
     page.mouse.move(area["x"] + area["width"] * 1.5 / 8, area["y"] + 20)
     page.wait_for_selector("#peek", state="visible")
@@ -343,7 +355,8 @@ def test_map_previews_the_moment_under_the_mouse(page):  # R-PLAY-4
 
 
 @pytest.mark.parametrize("width", [1280, 1000, 390])
-def test_map_cards_stay_inside_and_apart(page, width):  # R-PLAY-4
+def test_map_cards_stay_inside_and_apart(page, width):
+    """@relation(R-PLAY-4, scope=function)"""
     page.set_viewport_size({"width": width, "height": 800})
     time.sleep(0.3)  # the cards take their places after the new size
     area = page.locator("#map").bounding_box()
@@ -354,7 +367,8 @@ def test_map_cards_stay_inside_and_apart(page, width):  # R-PLAY-4
 
 
 @pytest.mark.parametrize("width, height", [(1280, 720), (1440, 814), (1920, 994), (2558, 1304)])
-def test_everything_fits_on_the_screen(page, width, height):  # R-PLAY-3
+def test_everything_fits_on_the_screen(page, width, height):
+    """@relation(R-PLAY-3, scope=function)"""
     page.set_viewport_size({"width": width, "height": height})
     assert page.evaluate("document.documentElement.scrollHeight") <= height
     video, area = page.locator("#video").bounding_box(), page.locator("#map").bounding_box()
@@ -362,7 +376,8 @@ def test_everything_fits_on_the_screen(page, width, height):  # R-PLAY-3
     assert video["width"] / video["height"] == pytest.approx(16 / 9, rel=0.02)  # no empty bars beside the picture
 
 
-def test_phone_shows_the_new_answer(page, server):  # R-PLAY-3
+def test_phone_shows_the_new_answer(page, server):
+    """@relation(R-PLAY-3, scope=function)"""
     page.set_viewport_size({"width": 390, "height": 800})
     server[1].answer = ["A long line of text. " * 60]
     ask(page, "First?")
@@ -376,7 +391,8 @@ def test_phone_shows_the_new_answer(page, server):  # R-PLAY-3
     assert answer["y"] + 20 < field["y"]
 
 
-def test_full_screen_keeps_the_controls(page):  # R-PLAY-1
+def test_full_screen_keeps_the_controls(page):
+    """@relation(R-PLAY-1, scope=function)"""
     page.focus("#start")
     page.keyboard.press("Enter")
     until(page, "!document.querySelector('video').paused")
@@ -392,7 +408,8 @@ def test_full_screen_keeps_the_controls(page):  # R-PLAY-1
     until(page, "!document.fullscreenElement && document.activeElement.id === 'question'")
 
 
-def test_captions_can_be_turned_on(page):  # R-PLAY-1
+def test_captions_can_be_turned_on(page):
+    """@relation(R-PLAY-1, scope=function)"""
     mode = "document.querySelector('video').textTracks[0].mode"
     assert page.evaluate(mode) == "disabled"
     page.focus("#cc")
@@ -400,7 +417,8 @@ def test_captions_can_be_turned_on(page):  # R-PLAY-1
     until(page, f"{mode} === 'showing' && document.querySelector('video').textTracks[0].cues?.length === 8")
 
 
-def test_screen_reader_hears_the_answer_once_and_the_drawing(page, server):  # R-PLAY-2
+def test_screen_reader_hears_the_answer_once_and_the_drawing(page, server):
+    """@relation(R-PLAY-2, scope=function)"""
     server[1].answer = ["See [0:05](t=5) first.\n\n", *["More text. "] * 30, *ARROW[:1]]
     jump(page, 13.0)
     ask(page, "Which?")
@@ -421,7 +439,8 @@ CLIP = {"at": 13, "from": 11.5, "caption": "The first look", "shapes": [{"shape"
 SHOWN = "document.querySelectorAll('#board figure.still').length"
 
 
-def test_board_plays_a_moment_and_gives_the_place_back(page, server):  # R-ASK-8
+def test_board_plays_a_moment_and_gives_the_place_back(page, server):
+    """@relation(R-ASK-8, scope=function)"""
     server[1].answer = board(CLIP)
     jump(page, 40.0)
     ask(page, "Where was that?")
@@ -455,7 +474,8 @@ def test_board_plays_a_moment_and_gives_the_place_back(page, server):  # R-ASK-8
     until(page, "(v => !v.paused && v.currentTime > 11.4 && v.currentTime < 20)(document.querySelector('#video'))")
 
 
-def test_board_compares_two_moments(page, server):  # R-ASK-8
+def test_board_compares_two_moments(page, server):
+    """@relation(R-ASK-8, scope=function)"""
     late = {"at": 29, "caption": "At the end", "notes": [{"anchor": "cards[10]", "text": "Only this one is left."}]}
     server[1].answer = board({**CLIP, "at": 9}, late)
     ask(page, "Compare?")
@@ -473,7 +493,8 @@ def test_board_compares_two_moments(page, server):  # R-ASK-8
     assert "At the end. Only this one is left." in server[1].requests[1].messages[-1].parts[-1]
 
 
-def test_board_on_a_phone(page, server):  # R-ASK-8, R-PLAY-3
+def test_board_on_a_phone(page, server):
+    """@relation(R-ASK-8, R-PLAY-3, scope=function)"""
     page.set_viewport_size({"width": 360, "height": 740})
     server[1].answer = board(CLIP)
     ask(page, "Where?")
@@ -491,7 +512,8 @@ def test_board_on_a_phone(page, server):  # R-ASK-8, R-PLAY-3
     page.wait_for_selector("#video", state="visible")
 
 
-def test_board_does_not_move_by_itself_when_the_reader_switched_that_off(page, server):  # R-ASK-8
+def test_board_does_not_move_by_itself_when_the_reader_switched_that_off(page, server):
+    """@relation(R-ASK-8, scope=function)"""
     page.emulate_media(reduced_motion="reduce")
     server[1].answer = board(CLIP)
     ask(page, "Where?")

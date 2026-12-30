@@ -30,7 +30,8 @@ class Scripted(Provider):
         return Reply(self.texts.pop(0))
 
 
-def test_json_reply_is_checked_and_asked_for_again():  # R-SAFE-4
+def test_json_reply_is_checked_and_asked_for_again():
+    """@relation(R-SAFE-4, scope=function)"""
     assert Scripted('{"n": "five"}', '```json\n{"n": 5}\n```').complete(ASK_JSON).data == {"n": 5}
     with pytest.raises(LLMError, match="n: 'five' is not of type 'integer'"):
         Scripted('{"n": "five"}', '{"n": "five"}').complete(ASK_JSON)
@@ -39,7 +40,8 @@ def test_json_reply_is_checked_and_asked_for_again():  # R-SAFE-4
     assert parse_json(' {"a": 1} ') == {"a": 1}
 
 
-def test_get_provider(monkeypatch, tmp_path):  # R-SAFE-4
+def test_get_provider(monkeypatch, tmp_path):
+    """@relation(R-SAFE-4, scope=function)"""
     monkeypatch.setenv("PLASTICITY_LLM", "claude-cli:claude-haiku-5-5")
     assert get_provider().model == "claude-haiku-5-5"
     assert get_provider("claude-cli").model == "claude-opus-5-6"
@@ -50,7 +52,8 @@ def test_get_provider(monkeypatch, tmp_path):  # R-SAFE-4
         get_provider("openai")
 
 
-def test_record_and_replay(tmp_path):  # R-SAFE-4
+def test_record_and_replay(tmp_path):
+    """@relation(R-SAFE-4, scope=function)"""
     recorder = Recorder(Scripted('{"n": 1}', '{"n": 2}'), tmp_path)
     recorder.complete(ASK_JSON)
     recorder.complete(ASK_JSON)
@@ -120,7 +123,8 @@ def test_anthropic_early_stops():
 
 # ---------------------------------------------------------------- OpenAI-compatible
 
-def test_openai_request_and_reply():  # R-SAFE-4
+def test_openai_request_and_reply():
+    """@relation(R-SAFE-4, scope=function)"""
     calls = []
 
     def create(**params):
@@ -187,8 +191,11 @@ def test_claude_command_gets_the_conversation(tmp_path):
     assert "user: first\n\nassistant: answer" in blocks[0]["text"] and blocks[1]["text"] == "second"
 
 
-def test_only_a_review_may_open_pages():  # R-SAFE-3
-    """The texts of a bundle can come from strangers, and an address can carry data away."""
+def test_only_a_review_may_open_pages():
+    """The texts of a bundle can come from strangers, and an address can carry data away.
+
+    @relation(R-SAFE-3, scope=function)
+    """
     fake = FakeClaude(claude_says("ok"))
     AnthropicProvider(client=fake).complete(Request("s", [Message("user", ["q"])], search=True))
     tool, = fake.calls[0]["tools"]
@@ -197,7 +204,8 @@ def test_only_a_review_may_open_pages():  # R-SAFE-3
     assert args[args.index("--tools") + 1] == args[args.index("--allowedTools") + 1] == "WebSearch"
 
 
-def test_no_credentials_gives_a_helpful_message(monkeypatch, tmp_path):  # R-SAFE-5
+def test_no_credentials_gives_a_helpful_message(monkeypatch, tmp_path):
+    """@relation(R-SAFE-5, scope=function)"""
     import anthropic
     for name in [k for k in os.environ if k.startswith("ANTHROPIC")]:
         monkeypatch.delenv(name)
@@ -207,7 +215,8 @@ def test_no_credentials_gives_a_helpful_message(monkeypatch, tmp_path):  # R-SAF
         AnthropicProvider(client=anthropic.Anthropic()).complete(Request("s", [Message("user", ["q"])]))
 
 
-def test_stop_ends_a_silent_command(tmp_path):  # R-ASK-5
+def test_stop_ends_a_silent_command(tmp_path):
+    """@relation(R-ASK-5, scope=function)"""
     silent = tmp_path / "claude"
     silent.write_text("#!/bin/sh\nexec sleep 60\n")
     silent.chmod(0o755)
@@ -247,7 +256,8 @@ def silent_server():
 
 
 @pytest.mark.parametrize("name", ["anthropic", "openai"])
-def test_stop_ends_a_silent_connection(silent_server, name):  # R-ASK-5
+def test_stop_ends_a_silent_connection(silent_server, name):
+    """@relation(R-ASK-5, scope=function)"""
     import anthropic
     import openai
     url, hung_up = silent_server

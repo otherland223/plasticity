@@ -1,5 +1,4 @@
 """Claude through the Anthropic API. Needs the `anthropic` extra and an API key or `ant auth login`."""
-# Requirements: R-SAFE-3, R-SAFE-5
 
 from .base import Image, LLMError, Provider, Reply, cut_when_stopped
 
@@ -25,6 +24,7 @@ class AnthropicProvider(Provider):
         self.client = client
 
     def _params(self, request):
+        """@relation(R-SAFE-3, scope=function)"""
         config = {"effort": request.effort}
         if request.schema:
             config["format"] = {"type": "json_schema", "schema": request.schema}
@@ -47,6 +47,7 @@ class AnthropicProvider(Provider):
         return params
 
     def _complete(self, request, on_text):
+        """@relation(R-SAFE-5, scope=function)"""
         import anthropic
 
         params = self._params(request)

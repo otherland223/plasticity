@@ -20,7 +20,8 @@ def shapes(*items):
 
 @pytest.mark.parametrize("side", [None, "left", "right", "above", "below"])
 @pytest.mark.parametrize("name", [a["name"] for a in ANCHORS])
-def test_arrow_ends_inside_its_object(name, side):  # R-ASK-2
+def test_arrow_ends_inside_its_object(name, side):
+    """@relation(R-ASK-2, scope=function)"""
     (arrow,) = shapes({"shape": "arrow", "anchor": name, "text": "here", **({"from": side} if side else {})})
     left, top, right, bottom = next(a["box"] for a in ANCHORS if a["name"] == name)
     assert left < arrow["tip"][0] < right and top < arrow["tip"][1] < bottom
@@ -47,7 +48,8 @@ def test_arrow_comes_from_the_free_side():
     '[{"shape": "box", "anchor": "a", "onclick": "x"}]',
     '[{"shape": "box", "anchor": "a", "text": "' + "x" * 61 + '"}]',
     "[" * 100_000, "[" * 5000, " " * 30_000 + "[]"])
-def test_broken_blocks_draw_nothing(block):  # R-ASK-2
+def test_broken_blocks_draw_nothing(block):
+    """@relation(R-ASK-2, scope=function)"""
     assert place(read_shapes(block), ANCHORS) == []
 
 
@@ -83,7 +85,8 @@ def _anything(rng, depth=0):
     return right
 
 
-def test_random_blocks_never_crash_and_never_draw_outside():  # R-ASK-2
+def test_random_blocks_never_crash_and_never_draw_outside():
+    """@relation(R-ASK-2, scope=function)"""
     rng, drawn = random.Random(1), 0
     for _ in range(4000):
         value = _anything(rng) if rng.random() < 0.3 else [_anything(rng) for _ in range(rng.randrange(1, 15))]

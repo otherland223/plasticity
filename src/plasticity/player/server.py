@@ -4,7 +4,6 @@ It listens on this machine only, unless `serve --host` says otherwise; then a se
 money or quota, so requests from other web pages are refused: the host must be local (or the token right), and a
 browser's Origin must be this server.
 """
-# Requirements: R-ASK-4, R-ASK-5, R-SAFE-1, R-SAFE-5
 
 import asyncio
 import base64
@@ -112,7 +111,10 @@ def sse(event, data):
 
 
 class Token:
-    """Lets in only browsers that opened the page once with ?token=..., which then keep it in a cookie."""
+    """Lets in only browsers that opened the page once with ?token=..., which then keep it in a cookie.
+
+    @relation(R-SAFE-1, scope=class)
+    """
 
     COOKIE = "plasticity_token"
 
@@ -137,7 +139,10 @@ class Token:
 
 
 def _refusal(request, kinds):
-    """Why this request may not cost anything, as (status, text), or None."""
+    """Why this request may not cost anything, as (status, text), or None.
+
+    @relation(R-SAFE-1, scope=function)
+    """
     origin = request.headers.get("origin")
     if origin is not None and origin != f"{request.url.scheme}://{request.headers['host']}":
         return 403, "requests from other pages are not allowed"
@@ -209,6 +214,7 @@ def create_app(bundle_dir, provider, effort="low", voice=None, token=None, hosts
         return StreamingResponse(answer(args), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
     async def answer(args):
+        """@relation(R-ASK-5, R-SAFE-5, scope=function)"""
         loop, events, stop = asyncio.get_running_loop(), asyncio.Queue(), threading.Event()
 
         def send(event, data):
@@ -307,6 +313,7 @@ class Answering:
                     self.to_say.put(s)
 
     def finish(self, reply):
+        """@relation(R-ASK-4, scope=function)"""
         self._show(self.blocks.end())
         linked, seen = {_page(url): (url, title) for title, url in WEB_LINK.findall(self.text)}, set()
         for s in reply.sources:  # only pages that a search returned; the model could make up an address

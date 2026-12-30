@@ -1,4 +1,4 @@
-// Requirements: R-ASK-6
+// @relation(R-ASK-6, scope=file)
 // Answers read aloud, one sentence after the other, and the recording of a spoken question.
 
 let context = null, next = 0, playing = new Set(), onChange = () => {};

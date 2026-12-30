@@ -25,7 +25,8 @@ def board(*pictures, now=10.0):
     return read_board(json.dumps(pictures), Video(), now)
 
 
-def test_moment_with_clip_drawing_and_notes():  # R-ASK-8
+def test_moment_with_clip_drawing_and_notes():
+    """@relation(R-ASK-8, scope=function)"""
     (p,) = board({"at": 12, "from": 6, "caption": " The  first look ", "shapes": [{"shape": "circle", "anchor": "c2"}],
                   "notes": [{"anchor": "c3", "text": "Why"}, {"anchor": "gone", "text": "x"}, {"anchor": "c1"}]})
     assert (p["at"], p["from"], p["caption"]) == (12, 6, "The first look")
@@ -80,7 +81,8 @@ def test_notes_below_two_pictures_go_to_their_side():
 @pytest.mark.parametrize("block", [
     "", "x", "[", "null", "7", "[1, null, []]", '[{"at": -1}]', '[{"at": 61}]', '[{"at": "5"}]', '[{"at": true}]',
     '[{"at": NaN}]', '[{"at": 1e999}]', "[" * 100_000, " " * 30_000 + "[]"])
-def test_broken_blocks_show_nothing(block):  # R-ASK-8
+def test_broken_blocks_show_nothing(block):
+    """@relation(R-ASK-8, scope=function)"""
     assert read_board(block, Video(), 10.0) == []
 
 

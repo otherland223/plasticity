@@ -3,7 +3,6 @@
 Only the files named here go in. Logs, blinding keys and drafts from before the review stay out
 because nothing copies them.
 """
-# Requirements: R-BUN-1, R-BUN-4, R-BUN-5, R-REV-6
 
 import ast
 import hashlib
@@ -130,7 +129,10 @@ def _check_replaceable(out):
 
 
 def build_bundle(scene_file, out=None, title=None, language="en"):
-    """Bundle the last render of `scene_file`. Returns (folder, warnings)."""
+    """Bundle the last render of `scene_file`. Returns (folder, warnings).
+
+    @relation(R-BUN-1, R-BUN-5, scope=function)
+    """
     scene_file = Path(scene_file).resolve()
     project = scene_file.parent
     build = project / "build"
@@ -158,6 +160,7 @@ def _load(path):
 
 
 def _fill(out, scene_file, title, language):
+    """@relation(R-BUN-4, R-REV-6, scope=function)"""
     project = scene_file.parent
     build = project / "build"
     video = project / _load(build / "render.json")["video"]

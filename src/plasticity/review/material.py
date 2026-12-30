@@ -1,5 +1,7 @@
-"""What the reviewers get to see: the script with line numbers, and one frame for each line."""
-# Requirements: R-REV-1
+"""What the reviewers get to see: the script with line numbers, and one frame for each line.
+
+@relation(R-REV-1, scope=file)
+"""
 
 import hashlib
 import json

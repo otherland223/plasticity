@@ -2,8 +2,9 @@
 
 OPENAI_BASE_URL chooses the server, for example http://localhost:11434/v1 for Ollama.
 These servers have no common web search, so reviews with them check facts from memory only and say so.
+
+@relation(R-SAFE-4, scope=file)
 """
-# Requirements: R-SAFE-4
 
 import os
 

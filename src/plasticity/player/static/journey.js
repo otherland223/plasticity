@@ -1,4 +1,4 @@
-// Requirements: R-PLAY-4
+// @relation(R-PLAY-4, scope=file)
 // The map under the video: a beam that runs through the topic. Its width is what the video says it is, for example the
 // numbers that are still possible. Where a chapter narrows, strands are cut off; where it widens, they fan out.
 

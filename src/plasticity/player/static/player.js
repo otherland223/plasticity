@@ -1,4 +1,3 @@
-// Requirements: R-PLAY-1, R-PLAY-2, R-PLAY-3
 import { clock, render, webLink } from "./answer.js";
 import { boardIsOpen, closeBoard, describeBoard, inWords, showBoard } from "./board.js";
 import { clearDrawing, describe, draw } from "./drawing.js";
@@ -28,6 +27,7 @@ function seek(t, play = true) { // play: true, false, or null for "go on as befo
   video.scrollIntoView({ block: "nearest" });
 }
 
+// @relation(R-PLAY-1, scope=range_start)
 const play = $("play"), position = $("position");
 position.max = duration;
 $("end").textContent = clock(duration);
@@ -66,6 +66,7 @@ $("full").addEventListener("click", () => {
   else video.webkitEnterFullscreen(); // iPhone
 });
 document.addEventListener("fullscreenchange", () => $("full").setAttribute("aria-pressed", Boolean(document.fullscreenElement)));
+// @relation(R-PLAY-1, scope=range_end)
 
 const journey = createJourney(manifest, seek);
 
@@ -126,6 +127,7 @@ async function* events(response) {
   }
 }
 
+// @relation(R-PLAY-2, scope=range_start)
 async function ask(text) {
   if (running) return;
   video.pause();
@@ -198,6 +200,7 @@ async function ask(text) {
   send.textContent = "Ask";
   send.classList.remove("busy");
 }
+// @relation(R-PLAY-2, scope=range_end)
 
 function showDrawing(entry, answer, t, shapes) {
   if (video.paused && Math.abs(video.currentTime - t) < 0.05) { closeBoard(); draw(shapes, video); }
@@ -239,12 +242,14 @@ function showMoments(entry, answer, t, pictures, muted) {
   if (video.paused && Math.abs(video.currentTime - t) < 0.05) show({ muted, onReady });
 }
 
+// @relation(R-PLAY-3, scope=range_start)
 /** On a small screen the picture stays on top; the board can be higher than the video, so the text moves down. */
 function keepInView(entry) {
   document.documentElement.style.setProperty("--stuck", `${document.querySelector(".player").offsetHeight}px`);
   if (!matchMedia("(max-width: 60rem)").matches) return;
   if (entry) entry.scrollIntoView({ block: "start" });
 }
+// @relation(R-PLAY-3, scope=range_end)
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -257,6 +262,7 @@ form.addEventListener("submit", (e) => {
 send.addEventListener("click", (e) => {
   if (running) { e.preventDefault(); running.abort(); } // also when the field is empty
 });
+// @relation(R-PLAY-1, scope=range_start)
 question.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!running) form.requestSubmit(); }
   if (e.key === "Escape" && !boardIsOpen()) { question.blur(); video.play(); }
@@ -270,6 +276,7 @@ document.addEventListener("keydown", (e) => {
     else question.focus();
   }
 });
+// @relation(R-PLAY-1, scope=range_end)
 for (const text of STARTERS) {
   const button = $("starters").appendChild(document.createElement("button"));
   button.type = "button";
@@ -317,6 +324,7 @@ $("mic").addEventListener("click", async () => {
   mic.textContent = "Speak a question";
 });
 
+// @relation(R-PLAY-2, scope=range_start)
 function note(message) {
   $("status").textContent = message;
   const p = log.appendChild(document.createElement("p"));
@@ -324,6 +332,7 @@ function note(message) {
   p.textContent = message;
   p.scrollIntoView({ block: "nearest" });
 }
+// @relation(R-PLAY-2, scope=range_end)
 
 const info = await (await fetch("api/info")).json();
 $("model").textContent = `Answers come from an AI (${info.model}) and can be wrong.`;

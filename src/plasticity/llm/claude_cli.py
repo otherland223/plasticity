@@ -2,7 +2,6 @@
 
 For your own use on your own machine only. A public service must use an API key.
 """
-# Requirements: R-ASK-5, R-SAFE-3
 
 import json
 import subprocess
@@ -24,6 +23,7 @@ class ClaudeCliProvider(Provider):
         self.command = command
 
     def _args(self, request):
+        """@relation(R-SAFE-3, scope=function)"""
         tools = ("WebSearch,WebFetch" if request.fetch else "WebSearch") if request.search else ""
         args = [self.command, "-p", "--model", self.model, "--effort", request.effort,
                 # no CLAUDE.md, memory, plugins or MCP servers: the model knows only what the request says
@@ -39,6 +39,7 @@ class ClaudeCliProvider(Provider):
 
     def _complete(self, request, on_text):
         # an empty working directory, so there are no project files to find
+        """@relation(R-ASK-5, scope=function)"""
         with tempfile.TemporaryDirectory(prefix="plasticity-llm-") as cwd, tempfile.TemporaryFile("w+") as stderr:
             try:
                 p = subprocess.Popen(self._args(request), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

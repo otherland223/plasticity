@@ -5,8 +5,9 @@ PLASTICITY_DEVICE  auto (default) | cpu | cuda
 
 The stub writes a quiet tone as long as the text would take to say. It needs no model, so it is used
 in CI and for fast layout drafts.
+
+@relation(R-VID-2, scope=file)
 """
-# Requirements: R-VID-2
 
 import hashlib
 import os

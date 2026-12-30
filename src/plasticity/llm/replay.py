@@ -1,8 +1,9 @@
 """Recorded replies instead of a model, for tests and offline demos.
 
 A folder holds one file per call: <tag>.json, then <tag>-2.json for the second call with that tag.
+
+@relation(R-SAFE-4, scope=file)
 """
-# Requirements: R-SAFE-4
 
 import dataclasses
 import json

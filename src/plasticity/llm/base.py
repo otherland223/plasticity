@@ -66,7 +66,10 @@ class Reply:
 @contextmanager
 def cut_when_stopped(stop, response):
     """End an HTTP answer as soon as `stop` is set. A silent model sends nothing for a long time, so waiting for its
-    next word would let it work, and cost, for an answer that nobody wants."""
+    next word would let it work, and cost, for an answer that nobody wants.
+
+    @relation(R-ASK-5, scope=function)
+    """
     if stop is None:
         yield
         return

@@ -25,13 +25,15 @@ def test_latest_rows_keeps_the_last_render_of_each_scene(tmp_path):
     assert [(r["scene"], r["spoken"]) for r in latest_rows(log)] == [("S01", "x"), ("S02", "new")]
 
 
-def test_absolute_rows():  # R-VID-1
+def test_absolute_rows():
+    """@relation(R-VID-1, scope=function)"""
     chapters = [{"scene": "S01", "start": 0.0, "duration": 10.0}, {"scene": "S02", "start": 10.0, "duration": 5.0}]
     rows = absolute_rows([row("S01", 1), row("S02", 2.5), row("S99_removed", 0)], chapters)
     assert [r["t_abs"] for r in rows] == [1.0, 12.5]
 
 
-def test_stub_voice_is_cached_and_longer_for_longer_text(tmp_path, monkeypatch):  # R-VID-2
+def test_stub_voice_is_cached_and_longer_for_longer_text(tmp_path, monkeypatch):
+    """@relation(R-VID-2, scope=function)"""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PLASTICITY_TTS", "stub")
     path, short = tts("one two three")
@@ -46,7 +48,8 @@ def test_unknown_voice_backend(monkeypatch):
         tts("x")
 
 
-def test_asr_diff_ignores_spelling_but_not_words():  # R-VID-3
+def test_asr_diff_ignores_spelling_but_not_words():
+    """@relation(R-VID-3, scope=function)"""
     assert diffs(norm("22 PRs in the allowlist"), norm("twenty two P Rs in the allow list")) == []
     assert diffs(norm("the left half"), norm("the last half")) == [("left", "last")]
 

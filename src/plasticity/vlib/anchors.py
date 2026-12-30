@@ -3,8 +3,9 @@
 Before and after every animation the scene base class takes a snapshot of the objects held in the variables of
 `construct()`. A box is listed only for the time in which it does not change: while an object moves
 or fades in, it has no box, so nobody can point at a place where it is not.
+
+@relation(R-BUN-2, scope=file)
 """
-# Requirements: R-BUN-2
 
 import sys
 

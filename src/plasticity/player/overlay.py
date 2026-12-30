@@ -3,8 +3,9 @@
 The model writes a fenced block with a list of shapes. The server takes the block out of the text, checks every shape,
 looks up the named objects and calculates where everything goes. The page only draws lines and text at these places.
 All coordinates are shares of the width and the height, from the left and the top.
+
+@relation(R-ASK-2, scope=file)
 """
-# Requirements: R-ASK-2
 
 import json
 

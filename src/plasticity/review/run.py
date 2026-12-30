@@ -1,4 +1,3 @@
-# Requirements: R-REV-1, R-REV-2, R-REV-3, R-REV-5
 import difflib
 import json
 import random
@@ -44,7 +43,10 @@ def _usage(replies):
 
 
 def _archive(folder):
-    """Keep the audit trail of an earlier round."""
+    """Keep the audit trail of an earlier round.
+
+    @relation(R-REV-4, scope=function)
+    """
     if not (folder / "ADJUDICATION.md").exists():
         return
     n = 1
@@ -62,7 +64,10 @@ def _write(path, data):
 
 
 def check_coverage(verdict, ids):
-    """Every finding needs exactly one verdict, and every accepted one a change. Returns the problem, or None."""
+    """Every finding needs exactly one verdict, and every accepted one a change. Returns the problem, or None.
+
+    @relation(R-REV-3, scope=function)
+    """
     given = [i for v in verdict["verdicts"] for i in v["findings"]]
     problems = [f"no verdict on {i}" for i in ids if i not in given]
     problems += [f"more than one verdict on {i}" for i in sorted(set(given)) if given.count(i) > 1]
@@ -77,7 +82,10 @@ def check_coverage(verdict, ids):
 
 
 def review(scene_file, provider, say=print, rng=None):
-    """Review the last render. Writes the audit trail to review/ and returns the content of review.json."""
+    """Review the last render. Writes the audit trail to review/ and returns the content of review.json.
+
+    @relation(R-REV-1, R-REV-2, R-REV-3, scope=function)
+    """
     m = Material.load(scene_file)
     brief = m.read("review/brief.md")
     if not brief:
@@ -139,7 +147,10 @@ def review(scene_file, provider, say=print, rng=None):
 
 
 def check_changes(reply, n):
-    """Every required change needs exactly one answer. Returns the problem, or None."""
+    """Every required change needs exactly one answer. Returns the problem, or None.
+
+    @relation(R-REV-5, scope=function)
+    """
     given = sorted(c["number"] for c in reply["changes"])
     if given == list(range(1, n + 1)):
         return None
@@ -148,7 +159,10 @@ def check_changes(reply, n):
 
 def compare(old, new):
     """Compare two scripts in order. Returns the indexes of new or moved lines, the lines that are gone from their
-    place, and whether every line kept its number."""
+    place, and whether every line kept its number.
+
+    @relation(R-REV-5, scope=function)
+    """
     changed, gone, same_numbers = [], [], len(old) == len(new)
     old, new = [tuple(x) for x in old], [tuple(x) for x in new]
     for what, a, b, c, d in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
@@ -160,7 +174,10 @@ def compare(old, new):
 
 
 def recheck(scene_file, provider, say=print):
-    """After the changes: a fresh reviewer checks that each required change was made, and what is new."""
+    """After the changes: a fresh reviewer checks that each required change was made, and what is new.
+
+    @relation(R-REV-5, scope=function)
+    """
     m = Material.load(scene_file)
     folder, private = m.project / "review", m.project / "build" / "review"
     if not (folder / "review.json").exists() or not (private / "reviewed_lines.json").exists():

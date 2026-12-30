@@ -1,5 +1,4 @@
 """ADJUDICATION.md: the part of the audit trail that people read. Published with the video."""
-# Requirements: R-REV-2, R-REV-4
 
 DECISION = {"ACCEPT": "accepted", "ACCEPT-MODIFIED": "accepted, with another repair", "REJECT": "rejected"}
 STATUS = {"passed": "No open changes after a review by AI.",
@@ -35,6 +34,7 @@ def _change(n, c):
 
 
 def report_md(result, verdict, findings):
+    """@relation(R-REV-4, scope=function)"""
     c = result["counts"]
     out = ["# Fact review", "",
            f"**{STATUS[result['status']]}**", "",

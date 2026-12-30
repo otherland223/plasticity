@@ -1,4 +1,3 @@
-// Requirements: R-ASK-2, R-PLAY-2
 // Draws the shapes of an answer over the paused picture. The server has already checked them and chosen the places.
 
 const LINE = 55, LETTER = 24; // as in overlay.py, per 1000 of the height
@@ -10,16 +9,19 @@ function add(name, attributes, parent) {
   return e;
 }
 
+// @relation(R-PLAY-2, scope=range_start)
 /** The drawing in words, for people who do not see it. */
 export function describe(shapes) {
   const names = { box: "a box", circle: "a circle", arrow: "an arrow", label: "a label" };
   return `Drawn on the picture: ${shapes.map((s) => names[s.shape] + (s.text ? `, “${s.text}”` : "")).join("; ")}.`;
 }
+// @relation(R-PLAY-2, scope=range_end)
 
 export function clearDrawing(svg = paused) {
   svg.replaceChildren();
 }
 
+// @relation(R-ASK-2, scope=range_start)
 export function draw(shapes, video, svg = paused) {
   clearDrawing(svg);
   const put = (name, attributes) => add(name, attributes, svg);
@@ -49,3 +51,4 @@ export function draw(shapes, video, svg = paused) {
     for (const [k, v] of Object.entries({ x: X(at[0]) - w / 2, y: Y(at[1]) - LINE / 2, width: w, height: LINE })) plate.setAttribute(k, v);
   }
 }
+// @relation(R-ASK-2, scope=range_end)

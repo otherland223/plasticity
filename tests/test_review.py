@@ -75,7 +75,8 @@ class Swap(random.Random):
         x.reverse()
 
 
-def test_audit_trail(project, tmp_path):  # R-REV-4
+def test_audit_trail(project, tmp_path):
+    """@relation(R-REV-4, scope=function)"""
     r, _ = run(project, tmp_path, Swap())
     assert r["status"] == "changes_needed" and r["web_search"] and r["usage"]["cost_usd"] == 0.3
     assert r["counts"] == {"findings": 3, "accepted": 2, "modified": 0, "rejected": 1, "missed_by_both": 0}
@@ -85,7 +86,8 @@ def test_audit_trail(project, tmp_path):  # R-REV-4
     assert [f["id"] for f in json.loads((project / "review/findings_A.json").read_text())] == ["A1", "A2"]
 
 
-def test_the_unprimed_reviewer_sees_only_what_a_viewer_sees(project, tmp_path):  # R-REV-1
+def test_the_unprimed_reviewer_sees_only_what_a_viewer_sees(project, tmp_path):
+    """@relation(R-REV-1, scope=function)"""
     _, provider = run(project, tmp_path, Swap())
     seen = {r.tag: words(r) for r in provider.requests}
     secrets = ["Learning goals", "<brief>", "Made up for this video", "class S01_Halving", "<sources>"]
@@ -98,7 +100,8 @@ def test_the_unprimed_reviewer_sees_only_what_a_viewer_sees(project, tmp_path): 
 
 
 @pytest.mark.parametrize("rng, first", [(Keep(), "primed"), (Swap(), "unprimed")])
-def test_the_adjudicator_is_blind(project, tmp_path, rng, first):  # R-REV-2
+def test_the_adjudicator_is_blind(project, tmp_path, rng, first):
+    """@relation(R-REV-2, scope=function)"""
     data = {} if first == "unprimed" else {"adjudicator": verdicts((["A1", "B1", "B2"], "REJECT"))}
     _, provider = run(project, tmp_path, rng, **data)
     seen = next(words(r) for r in provider.requests if r.tag == "adjudicator").lower()
@@ -109,7 +112,8 @@ def test_the_adjudicator_is_blind(project, tmp_path, rng, first):  # R-REV-2
     assert "unprimed" not in published
 
 
-def test_incomplete_adjudication_is_sent_back_once(project, tmp_path):  # R-REV-3
+def test_incomplete_adjudication_is_sent_back_once(project, tmp_path):
+    """@relation(R-REV-3, scope=function)"""
     whole = verdicts((["A1", "B1"], "REJECT"), (["A2"], "REJECT"))
     r, provider = run(project, tmp_path, Swap(), adjudicator=verdicts((["A1"], "REJECT")), adjudicator_2=whole)
     assert r["status"] == "passed"
@@ -118,19 +122,22 @@ def test_incomplete_adjudication_is_sent_back_once(project, tmp_path):  # R-REV-
         run(project, tmp_path, Swap(), adjudicator_2=verdicts(), adjudicator=verdicts())
 
 
-def test_coverage():  # R-REV-3
+def test_coverage():
+    """@relation(R-REV-3, scope=function)"""
     problem = check_coverage(verdicts((["A1", "A1"], "REJECT"), (["X9"], "REJECT"), ([], "REJECT")), ["A1"])
     assert problem == "more than one verdict on A1; a verdict without a finding id; verdict on X9, which does not exist"
 
 
-def test_an_accepted_finding_needs_a_change():  # R-REV-3, R-REV-5
+def test_an_accepted_finding_needs_a_change():
+    """@relation(R-REV-3, R-REV-5, scope=function)"""
     assert check_coverage(verdicts((["A1"], "ACCEPT")), ["A1"]) == "A1 accepted, but no change names it"
     assert check_coverage(verdicts((["A1"], "ACCEPT"), changes=[CHANGE]), ["A1"]) is None
     missed = {"scene": "S", "line": None, "issue": "i", "severity": "critical", "evidence": "e"}
     assert "missed" in check_coverage(verdicts(missed=[missed]), [])
 
 
-def test_no_findings(project, tmp_path):  # R-REV-4
+def test_no_findings(project, tmp_path):
+    """@relation(R-REV-4, scope=function)"""
     r, _ = run(project, tmp_path, primed={"findings": []}, unprimed={"findings": []}, adjudicator=verdicts())
     assert r["status"] == "passed" and "found nothing" in (project / "review/ADJUDICATION.md").read_text()
 
@@ -141,7 +148,8 @@ def test_needs_a_brief(project, tmp_path):
         run(project, tmp_path)
 
 
-def test_second_round_archives_the_first(project, tmp_path):  # R-REV-4
+def test_second_round_archives_the_first(project, tmp_path):
+    """@relation(R-REV-4, scope=function)"""
     run(project, tmp_path, Swap())
     first = (project / "review/ADJUDICATION.md").read_text()
     _, provider = run(project, tmp_path, Swap())
@@ -151,7 +159,8 @@ def test_second_round_archives_the_first(project, tmp_path):  # R-REV-4
     assert "Fact review" not in seen["unprimed"]
 
 
-def test_recheck_and_bundle(project, tmp_path):  # R-BUN-4, R-REV-5, R-REV-6
+def test_recheck_and_bundle(project, tmp_path):
+    """@relation(R-BUN-4, R-REV-5, R-REV-6, scope=function)"""
     video = project / "video.py"
     run(project, tmp_path, Swap())
     _, warnings = build_bundle(video)
@@ -183,7 +192,8 @@ def test_recheck_and_bundle(project, tmp_path):  # R-BUN-4, R-REV-5, R-REV-6
     assert not names & {"key.json", "reviewed_lines.json", "findings_A.json"}
 
 
-def test_recheck_needs_an_answer_for_every_change(project, tmp_path):  # R-REV-5
+def test_recheck_needs_an_answer_for_every_change(project, tmp_path):
+    """@relation(R-REV-5, scope=function)"""
     run(project, tmp_path, Swap())
     log = project / "build/narration.jsonl"  # deleting some other line does not count as a repair
     log.write_text("".join(log.read_text().splitlines(keepends=True)[1:]))
@@ -193,8 +203,11 @@ def test_recheck_needs_an_answer_for_every_change(project, tmp_path):  # R-REV-5
         recheck(project / "video.py", provider, say=lambda s: None)
 
 
-def test_recheck_sees_when_something_happens(project, tmp_path):  # R-REV-5
-    """One frame from the end of a line cannot show that a change of the timing was made."""
+def test_recheck_sees_when_something_happens(project, tmp_path):
+    """One frame from the end of a line cannot show that a change of the timing was made.
+
+    @relation(R-REV-5, scope=function)
+    """
     visual = {**CHANGE, "kind": "visual", "old": None}
     run(project, tmp_path, Swap(), adjudicator=verdicts((["A1", "B1"], "ACCEPT"), (["A2"], "REJECT"), changes=[visual]))
     made = [{"number": 1, "done": True, "note": "n"}]
@@ -204,7 +217,8 @@ def test_recheck_sees_when_something_happens(project, tmp_path):  # R-REV-5
     assert len(pictures) == 2  # three lines of the scene and four earlier moments of one of them, six to a picture
 
 
-def test_a_serious_finding_of_a_recheck_stays_until_it_is_solved(project, tmp_path):  # R-REV-4, R-REV-5
+def test_a_serious_finding_of_a_recheck_stays_until_it_is_solved(project, tmp_path):
+    """@relation(R-REV-4, R-REV-5, scope=function)"""
     run(project, tmp_path, Swap())
     made = [{"number": 1, "done": True, "note": "n"}]
     look = lambda **reply: recheck(project / "video.py", replies(tmp_path / "r2", recheck=reply), say=str)  # noqa: E731
@@ -219,7 +233,8 @@ def test_a_serious_finding_of_a_recheck_stays_until_it_is_solved(project, tmp_pa
     assert "a new mistake" in report and "still wrong" in report and "Check 3 after the changes" in report
 
 
-def test_compare_sees_removed_and_moved_lines():  # R-REV-5
+def test_compare_sees_removed_and_moved_lines():
+    """@relation(R-REV-5, scope=function)"""
     a, b, c = ["S1", "a", "a"], ["S1", "b", "b"], ["S2", "c", "c"]
     assert compare([a, b, c], [a, b, c]) == ([], [], True)
     assert compare([a, b, c], [a, ["S1", "x", "x"], c]) == ([1], [tuple(b)], True)
@@ -228,7 +243,8 @@ def test_compare_sees_removed_and_moved_lines():  # R-REV-5
     assert changed and gone and not same_numbers
 
 
-def test_recheck_shows_everything_when_a_scene_has_a_new_name(project, tmp_path):  # R-REV-5
+def test_recheck_shows_everything_when_a_scene_has_a_new_name(project, tmp_path):
+    """@relation(R-REV-5, scope=function)"""
     visual = {**CHANGE, "kind": "visual", "old": None}
     run(project, tmp_path, Swap(), adjudicator=verdicts((["A1", "B1"], "ACCEPT"), (["A2"], "REJECT"), changes=[visual]))
     log = project / "build/narration.jsonl"

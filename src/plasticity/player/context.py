@@ -1,5 +1,7 @@
-"""What the model gets for one question: a fixed part that providers can cache, and what is on screen now."""
-# Requirements: R-ASK-1
+"""What the model gets for one question: a fixed part that providers can cache, and what is on screen now.
+
+@relation(R-ASK-1, scope=file)
+"""
 
 import ast
 import json

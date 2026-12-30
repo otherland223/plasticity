@@ -2,8 +2,9 @@
 
 The model writes a fenced block. The server checks it, moves each moment to a time when the named objects are really
 there, and chooses where the lines to the notes run. The page only plays, draws and writes at these places.
+
+@relation(R-ASK-8, scope=file)
 """
-# Requirements: R-ASK-8
 
 import json
 import math

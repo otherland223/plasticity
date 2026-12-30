@@ -3,8 +3,9 @@
 Each scene's sound ends with its last voice clip, before the picture does. Joined as they are, the
 voice would run ahead a little more with every scene. So each scene's sound is padded to the exact
 length of its picture as PCM, and encoded only once, after joining.
+
+@relation(R-VID-1, scope=file)
 """
-# Requirements: R-VID-1
 
 import json
 import os

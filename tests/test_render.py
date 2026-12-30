@@ -21,13 +21,15 @@ def sound(path, rate=8000):
     return np.frombuffer(raw, np.float32), rate
 
 
-def test_picture_and_sound_have_the_same_length(result):  # R-VID-1
+def test_picture_and_sound_have_the_same_length(result):
+    """@relation(R-VID-1, scope=function)"""
     assert set(streams(result["out"])) == {"video", "audio"}
     assert abs(result["video"] - result["audio"]) <= 0.1
     assert abs(sum(c["duration"] for c in result["chapters"]) - result["video"]) <= 0.1
 
 
-def test_absolute_times_increase(result):  # R-VID-1
+def test_absolute_times_increase(result):
+    """@relation(R-VID-1, scope=function)"""
     lines = (result["out"].parent / "build" / "narration.jsonl").read_text().splitlines()
     rows = [json.loads(line) for line in lines]
     assert len(rows) == 8
@@ -40,7 +42,8 @@ def test_absolute_times_increase(result):  # R-VID-1
     assert not any(Path(r["audio"]).is_absolute() for r in rows)
 
 
-def test_each_line_is_heard_at_its_absolute_time(result):  # R-VID-1
+def test_each_line_is_heard_at_its_absolute_time(result):
+    """@relation(R-VID-1, scope=function)"""
     wave, rate = sound(result["out"])
     loud = np.abs(wave) > 0.02
     for r in result["narration"]:
@@ -50,7 +53,8 @@ def test_each_line_is_heard_at_its_absolute_time(result):  # R-VID-1
         assert before.mean() < 0.05 and after.mean() > 0.5, f"line at {t} s starts at another time"
 
 
-def test_silent_scene_keeps_later_scenes_aligned(tmp_path):  # R-VID-1
+def test_silent_scene_keeps_later_scenes_aligned(tmp_path):
+    """@relation(R-VID-1, scope=function)"""
     clips = []
     for name, tone in (("A", None), ("B", "sine=f=220:d=0.5")):
         clip = tmp_path / f"{name}.mp4"

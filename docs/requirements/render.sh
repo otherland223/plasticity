@@ -10,7 +10,6 @@ mkdir "$tmp/project"
 git ls-files -z --cached --others --exclude-standard -- docs/requirements src tests ':!*.woff2' |
   while IFS= read -r -d '' f; do [ ! -e "$f" ] || printf '%s\0' "$f"; done | tar --null -T - -c | tar -x -C "$tmp/project"
 doc=$tmp/project/docs/requirements/requirements.sdoc
-python3 tests/trace.py links "$doc"
 sed -i "s/^VERSION: .*/VERSION: $(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)/" "$doc"
 cp docs/requirements/strictdoc_config.py "$tmp/project/"
 (cd "$tmp/project" && uvx -q strictdoc@0.33.1 export . --formats=html --output-dir "$tmp/out" > "$tmp/log" 2>&1) || { cat "$tmp/log"; exit 1; }

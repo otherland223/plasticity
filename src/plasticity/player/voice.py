@@ -1,5 +1,7 @@
-"""Answers read aloud, and spoken questions. Both run on this machine."""
-# Requirements: R-ASK-6
+"""Answers read aloud, and spoken questions. Both run on this machine.
+
+@relation(R-ASK-6, scope=file)
+"""
 
 import io
 import re

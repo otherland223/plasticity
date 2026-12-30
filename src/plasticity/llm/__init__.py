@@ -4,8 +4,9 @@
     reply = provider.complete(Request(system="...", messages=[Message("user", ["What is this?", image])]))
 
 The default comes from PLASTICITY_LLM, else it is `anthropic`.
+
+@relation(R-SAFE-4, scope=file)
 """
-# Requirements: R-SAFE-4
 
 import os
 

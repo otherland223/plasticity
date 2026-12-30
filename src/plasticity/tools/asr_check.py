@@ -9,8 +9,9 @@ through. Harmless differences are normalised away first: digits vs number words 
 "20%" / "twenty percent"), letter-digit names ("n8n" / "n eight n"), spelled acronyms ("C I" / "CI",
 "P Rs" / "PRs"), and spacing, hyphens and apostrophes inside a word ("allow list", "non-profit", "ad's").
 What remains is real or worth a listen; Whisper also mishears names, so judge each one.
+
+@relation(R-VID-3, scope=file)
 """
-# Requirements: R-VID-3
 import difflib
 import re
 import sys

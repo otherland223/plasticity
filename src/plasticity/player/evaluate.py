@@ -3,8 +3,9 @@
 A question file is a list of {"line", "question", "expect"}: the question is asked at the end of that narrated line.
 With "link_to_line" the answer must link to the time of another line. A judge, who sees the script and the expected
 answer but not the scene code, decides if an answer is right. Links are checked by calculation.
+
+@relation(R-ASK-7, scope=file)
 """
-# Requirements: R-ASK-7
 
 import json
 import re
