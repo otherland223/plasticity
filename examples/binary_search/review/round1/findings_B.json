@@ -1,0 +1,50 @@
+[
+ {
+  "id": "B1",
+  "scene": "S02_Counting",
+  "line": "L06",
+  "time": 28.1,
+  "quote": "look 1 — 15 left / look 2 — 7 left / look 3 — 3 left / look 4 — 1 left",
+  "issue": "The bar labels are off by one. 'look 1: 15 left' reads as 'after look 1, 15 are left', so the first look seems to remove nothing. The voice says at the same moment that every look removes at least half. Scene 1 also showed 7 cards left after the first look, not 15. The counts are really the cards left before each look.",
+  "category": "mismatch",
+  "severity": "major",
+  "fix": "Change the count label to f\"{n} to search\", so the rows read 'look 1: 15 to search', 'look 2: 7 to search', 'look 3: 3 to search', 'look 4: 1 to search'. Alternatively, label the rows 'start: 15 left', 'after look 1: 7 left', 'after look 2: 3 left', 'after look 3: 1 left', and add 'look 4: found'.",
+  "evidence": "In the code, left = [15, 7, 3, 1] is paired with f\"look {i + 1}\" and f\"{n} left\". Calculation: after look 1 on 15 cards, floor(15/2) = 7 are left. The L02 frame shows 7 bright cards after the first look."
+ },
+ {
+  "id": "B2",
+  "scene": "S02_Counting",
+  "line": "L07",
+  "time": 32.5,
+  "quote": "So a list twice as long costs only one more look. A million sorted numbers need at most twenty.",
+  "issue": "Learning goal 2 is stated but not shown. The bars only show one list of 15 shrinking, and no list is ever doubled on screen. The voice then jumps from 15 numbers to a million in one sentence, so a viewer without a maths background cannot see where twenty comes from and has to take it on trust.",
+  "category": "missing",
+  "severity": "major",
+  "fix": "Split L07 into two lines and show a small table that grows (15 → 4, 30 → 5, 60 → 6, … 1,000 → 10, … 1,000,000 → 20). Line 1: \"Double the list to thirty, and one look brings you back to fifteen or fewer.\\nSo twice as long costs at most one more look.\" Line 2: \"Keep doubling: a thousand numbers need at most ten looks,\\na million at most twenty.\"",
+  "evidence": "The code of S02_Counting draws only the bars for 15, 7, 3, 1 and the final result text. Calculation with floor(log2 n) + 1: 15 → 4, 30 → 5, 60 → 6, 1,000 → 10, 1,000,000 → 20 (2^19 = 524,288 <= 1,000,000 < 2^20 = 1,048,576)."
+ },
+ {
+  "id": "B3",
+  "scene": "S01_Halving",
+  "line": "L02",
+  "time": 5.4,
+  "quote": "Forty is too small, so the whole left half is out.",
+  "issue": "The key reasoning step is skipped. Forty being too small rules out the left half only because the list is sorted, so everything left of forty is even smaller. 'Sorted' is mentioned once in L01 and never connected to the elimination. A beginner can miss that the method fails on an unsorted list, which is the condition in learning goal 1.",
+  "category": "missing",
+  "severity": "major",
+  "fix": "\"The middle one is forty: too small. The list is sorted,\\nso everything to its left is too small as well.\"",
+  "evidence": "Reasoning: in an unsorted list, a middle value of 40 says nothing about whether 61 is in the left half. The script has no line that gives sorting as the reason."
+ },
+ {
+  "id": "B4",
+  "scene": "S01_Halving",
+  "line": "L05",
+  "time": 22.7,
+  "quote": "Sixty-one. Found in four looks.",
+  "issue": "The looks are never counted while they happen. There is no counter on screen, and the yellow borders of the cards already checked (40, 68, 53) are dimmed until they are almost invisible. L04 also ends with 'One card is left', so a viewer may count three looks and not see that checking the last card is the fourth. The number of looks is what scene 2 builds on.",
+  "category": "clarity",
+  "severity": "minor",
+  "fix": "Add a counter below the cards that changes with each highlighted card: 'look 1', 'look 2', 'look 3', 'look 4'. Change L05 to: \"The fourth look: sixty-one. Found.\"",
+  "evidence": "In the code, set_opacity(0.15) is applied to the checked card together with the ruled-out cards, and no counter object exists. In the L05 frame the borders of 40, 53 and 68 are barely visible."
+ }
+]

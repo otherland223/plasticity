@@ -1,0 +1,42 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:      # a release runs them too
+permissions:
+  contents: read
+concurrency:
+  # a new push to a pull request stops the older run. On main every commit gets its own result.
+  group: tests-${{ github.ref }}-${{ github.event_name == 'pull_request' || github.sha }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: tests/check.sh
+  tests:
+    name: ${{ matrix.part.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - {name: Video and bundle, files: tests/test_render.py tests/test_bundle.py}
+          - {name: Models and review, files: tests/test_units.py tests/test_llm.py tests/test_review.py tests/test_contract.py tests/test_injection.py tests/test_voice.py}
+          - {name: Player and browser, files: tests/test_player.py tests/test_overlay.py tests/test_browser.py, browser: true}
+    env:
+      PLASTICITY_TTS: stub
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-dejavu
+      - run: uv sync --locked
+      - if: matrix.part.browser
+        run: uv run playwright install --with-deps --only-shell chromium
+      - run: uv run pytest -q ${{ matrix.part.files }}

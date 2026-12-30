@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "plasticity.bundle/1",
+  "description": "A finished explainer video with everything a player needs to answer questions about it.",
+  "$defs": {
+    "path": {"type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._ -]*(/[A-Za-z0-9_-][A-Za-z0-9._ -]*)*$"},
+    "seconds": {"type": "number", "minimum": 0},
+    "narration_row": {
+      "type": "object",
+      "required": ["scene", "t", "t_abs", "dur", "caption", "spoken"],
+      "additionalProperties": false,
+      "properties": {
+        "scene": {"type": "string"},
+        "t": {"$ref": "#/$defs/seconds"},
+        "t_abs": {"$ref": "#/$defs/seconds"},
+        "dur": {"type": "number", "exclusiveMinimum": 0},
+        "caption": {"type": ["string", "null"]},
+        "spoken": {"type": "string", "minLength": 1}
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "required": ["scene", "name", "text", "t0", "t1", "box"],
+      "additionalProperties": false,
+      "properties": {
+        "scene": {"type": "string"},
+        "name": {"type": "string", "minLength": 1},
+        "text": {"type": "string"},
+        "t0": {"$ref": "#/$defs/seconds"},
+        "t1": {"$ref": "#/$defs/seconds"},
+        "box": {
+          "description": "left, top, right, bottom as fractions of the frame; the origin is the top left corner",
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["claim", "source", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "claim": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "url": {"type": "string", "pattern": "^https?://"},
+        "status": {"enum": ["verified", "reported", "contested", "illustrative"]}
+      }
+    }
+  },
+  "type": "object",
+  "required": ["schema", "title", "language", "generator", "video", "voice", "chapters", "narration", "captions",
+               "anchors", "context", "prompt_prefix", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "plasticity.bundle/1"},
+    "title": {"type": "string", "minLength": 1},
+    "language": {"type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$"},
+    "generator": {
+      "type": "object", "required": ["name", "version"], "additionalProperties": false,
+      "properties": {"name": {"type": "string"}, "version": {"type": "string"}}
+    },
+    "video": {
+      "type": "object", "required": ["path", "width", "height", "fps", "duration"], "additionalProperties": false,
+      "properties": {
+        "path": {"$ref": "#/$defs/path"},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "fps": {"type": "number", "exclusiveMinimum": 0},
+        "duration": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "voice": {
+      "type": "object", "required": ["engine", "name", "speed"], "additionalProperties": false,
+      "properties": {
+        "engine": {"type": "string"}, "name": {"type": "string"}, "speed": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "chapters": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["scene", "title", "start", "duration", "keyframe"], "additionalProperties": false,
+        "properties": {
+          "scene": {"type": "string", "minLength": 1},
+          "title": {"type": "string", "minLength": 1},
+          "start": {"$ref": "#/$defs/seconds"},
+          "duration": {"type": "number", "exclusiveMinimum": 0},
+          "keyframe": {
+            "type": "object", "required": ["path", "t"], "additionalProperties": false,
+            "properties": {"path": {"$ref": "#/$defs/path"}, "t": {"$ref": "#/$defs/seconds"}}
+          }
+        }
+      }
+    },
+    "narration": {"$ref": "#/$defs/path"},
+    "captions": {"$ref": "#/$defs/path"},
+    "anchors": {"$ref": "#/$defs/path"},
+    "context": {
+      "type": "object", "required": ["scenes", "script"], "additionalProperties": false,
+      "properties": {
+        "scenes": {"$ref": "#/$defs/path"},
+        "script": {"$ref": "#/$defs/path"},
+        "brief": {"$ref": "#/$defs/path"},
+        "adjudication": {"$ref": "#/$defs/path"},
+        "sources": {"$ref": "#/$defs/path"},
+        "review": {"$ref": "#/$defs/path"},
+        "companion": {"$ref": "#/$defs/path"}
+      }
+    },
+    "prompt_prefix": {"$ref": "#/$defs/path"},
+    "journey": {
+      "description": "The map under the video: a beam whose width has a meaning in the topic, from 0 (bottom) to 1 (top)",
+      "type": "object", "required": ["stops"], "additionalProperties": false,
+      "properties": {
+        "strands": {"description": "Lines in the beam", "type": "integer", "minimum": 1, "maximum": 60},
+        "stops": {"type": "array", "minItems": 1, "maxItems": 200, "items": {
+          "type": "object", "required": ["t", "label", "band"], "additionalProperties": false,
+          "properties": {
+            "t": {"$ref": "#/$defs/seconds"},
+            "label": {"description": "What happens here, shown with the preview", "type": "string", "minLength": 1, "maxLength": 48},
+            "band": {"description": "Lower and upper edge of the beam", "type": "array", "minItems": 2, "maxItems": 2,
+                     "items": {"type": "number", "minimum": 0, "maximum": 1}},
+            "card": {"description": "A card on the beam", "type": "string", "minLength": 1, "maxLength": 12},
+            "at": {"description": "Height of the card; default: the middle of the beam", "type": "number", "minimum": 0, "maximum": 1},
+            "hit": {"description": "This card is what the video looks for", "type": "boolean"}}}}
+      }
+    },
+    "files": {
+      "description": "Every file of the bundle except the manifest, with its SHA-256",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/path"},
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    }
+  }
+}

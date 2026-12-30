@@ -2,25 +2,13 @@
  {
   "id": "A1",
   "scene": "S02_Counting",
-  "line": "L06",
-  "time": 28.1,
-  "quote": "look 1 — 15 left / look 2 — 7 left / look 3 — 3 left / look 4 — 1 left",
-  "issue": "The bars show how many numbers are left before each look, but \"look 1: 15 left\" reads as the result of look 1. The viewer has just seen look 1 leave 7 cards and look 3 leave one card (\"One card is left\"). The voice is also saying that every look removes at least half, while the first row seems to show a look that removed nothing.",
+  "line": "L08",
+  "time": 44.8,
+  "quote": "Keep doubling: a thousand sorted numbers need at most ten looks, a million at most twenty.",
+  "issue": "Both limits are correct, but the doubling shown on screen does not reach them. The table starts at 15 and doubles to 30 and 60. If the viewer keeps doubling, ten looks cover 960 numbers and twenty looks cover 983,040. Both fall just short of 1,000 and 1,000,000, so a viewer who checks the step gets eleven and twenty-one looks. The jump from 60 to 1,000 is also not shown.",
   "category": "clarity",
   "severity": "minor",
-  "fix": "Change the row labels to \"before look 1\", \"before look 2\", \"before look 3\", \"before look 4\" and keep the values 15, 7, 3, 1. Alternatively, keep \"look 1\" to \"look 4\" and change the values to \"15 to check\", \"7 to check\", \"3 to check\", \"1 to check\".",
-  "evidence": "Count from the frames: after look 1 (40), 7 cards are lit. After look 2 (68), 3 are lit. After look 3 (53), 1 is lit. So 15, 7, 3, 1 are the counts before looks 1 to 4, not after them."
- },
- {
-  "id": "A2",
-  "scene": "S02_Counting",
-  "line": "L07",
-  "time": 32.5,
-  "quote": "A million sorted numbers need at most twenty.",
-  "issue": "The number is correct, but it arrives with no step between 15 numbers in 4 looks and a million in 20. A newcomer watching once cannot do the repeated doubling in their head, so the main payoff has to be taken on trust. The chart still shows only the 15-number example.",
-  "category": "clarity",
-  "severity": "minor",
-  "fix": "Replace the yellow on-screen line with a short chain that appears step by step: \"15 numbers: 4 looks → 1,000: at most 10 → 1,000,000: at most 20\". The narration can stay as it is.",
-  "evidence": "Calculation: k looks are enough for up to 2^k − 1 sorted numbers. 2^4 − 1 = 15, 2^10 − 1 = 1,023 ≥ 1,000, and 2^20 − 1 = 1,048,575 ≥ 1,000,000, while 2^19 − 1 = 524,287 is too few. The claim of 20 is right, but neither the voice nor the picture shows the steps that lead to it."
+  "fix": "Use the largest list that each number of looks can handle. Change the table to '15 numbers: at most 4 looks', '31 numbers: at most 5 looks', '63 numbers: at most 6 looks', with the note 'twice as long, plus 1: + 1 look'. Then add the row '1,023 numbers: at most 10 looks' above the 1,000 row. In L07, say: 'Take thirty-one numbers: one look leaves at most fifteen. So a list twice as long costs only one more look.' L08 can stay as it is.",
+  "evidence": "Calculation: 15 x 2^6 = 960 at 4 + 6 = 10 looks, and 15 x 2^16 = 983,040 at 4 + 16 = 20 looks. The true maximum for k looks is 2^k - 1, which gives 1,023 for 10 looks and 1,048,575 for 20 looks. The spoken limits are therefore true, but they do not follow from doubling 15."
  }
 ]

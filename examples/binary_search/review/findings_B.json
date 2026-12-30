@@ -1,50 +1,62 @@
 [
  {
   "id": "B1",
-  "scene": "S02_Counting",
-  "line": "L06",
-  "time": 28.1,
-  "quote": "look 1 — 15 left / look 2 — 7 left / look 3 — 3 left / look 4 — 1 left",
-  "issue": "The bar labels are off by one. 'look 1: 15 left' reads as 'after look 1, 15 are left', so the first look seems to remove nothing. The voice says at the same moment that every look removes at least half. Scene 1 also showed 7 cards left after the first look, not 15. The counts are really the cards left before each look.",
+  "scene": "S01_Halving",
+  "line": "L02",
+  "time": 5.4,
+  "quote": "Look at the middle one. Forty is too small. The list is sorted, so the whole left half is even smaller: all of it is out.",
+  "issue": "The picture runs ahead of the voice. The border on 40 and the greying of 3 to 40 appear to be over about one second after the line starts, while the voice is still saying 'Look at the middle one'. Card 40 is then almost invisible when the voice compares it with 61, and the left half is gone several seconds before the reason (the list is sorted) is spoken. The central step looks like an unexplained jump. L03 (68) and L04 (53) have the same problem: the card being judged is already dark when it is judged.",
   "category": "mismatch",
   "severity": "major",
-  "fix": "Change the count label to f\"{n} to search\", so the rows read 'look 1: 15 to search', 'look 2: 7 to search', 'look 3: 3 to search', 'look 4: 1 to search'. Alternatively, label the rows 'start: 15 left', 'after look 1: 7 left', 'after look 2: 3 left', 'after look 3: 1 left', and add 'look 4: found'.",
-  "evidence": "In the code, left = [15, 7, 3, 1] is paired with f\"look {i + 1}\" and f\"{n} left\". Calculation: after look 1 on 15 cards, floor(15/2) = 7 are left. The L02 frame shows 7 bright cards after the first look."
+  "fix": "In L02, highlight 40 at 'Look at the middle one', keep it bright through 'Forty is too small', and grey out 3 to 40 only at 'so the whole left half is even smaller'. In L03, grey out 68 to 90 only at 'so the right part is out'. In L04, grey out 47 and 53 only after 'too small'.",
+  "evidence": "Inferred from line lengths, so confirm it in the render. L06 lasts 4.3 s (31.6 to 35.9 s) and holds ten spoken words plus about 2.8 s of bar animation. Both fit only if the animation runs during the speech. The highlight and greying in L02 take about 1.2 s in total, but the line lasts 10.3 s, and 'The list is sorted' comes only after nine spoken words."
  },
  {
   "id": "B2",
   "scene": "S02_Counting",
-  "line": "L07",
-  "time": 32.5,
-  "quote": "So a list twice as long costs only one more look. A million sorted numbers need at most twenty.",
-  "issue": "Learning goal 2 is stated but not shown. The bars only show one list of 15 shrinking, and no list is ever doubled on screen. The voice then jumps from 15 numbers to a million in one sentence, so a viewer without a maths background cannot see where twenty comes from and has to take it on trust.",
-  "category": "missing",
-  "severity": "major",
-  "fix": "Split L07 into two lines and show a small table that grows (15 → 4, 30 → 5, 60 → 6, … 1,000 → 10, … 1,000,000 → 20). Line 1: \"Double the list to thirty, and one look brings you back to fifteen or fewer.\\nSo twice as long costs at most one more look.\" Line 2: \"Keep doubling: a thousand numbers need at most ten looks,\\na million at most twenty.\"",
-  "evidence": "The code of S02_Counting draws only the bars for 15, 7, 3, 1 and the final result text. Calculation with floor(log2 n) + 1: 15 → 4, 30 → 5, 60 → 6, 1,000 → 10, 1,000,000 → 20 (2^19 = 524,288 <= 1,000,000 < 2^20 = 1,048,576)."
+  "line": "L08",
+  "time": 44.8,
+  "quote": "Keep doubling: a thousand sorted numbers need at most ten looks, a million at most twenty.",
+  "issue": "Both numbers are correct, but 'Keep doubling' does not lead to them. Doubling on from 60 gives 120, 240, 480, 960 (10 looks), then 1,920 (11 looks). A thousand is more than 960, so a viewer who follows the instruction can conclude that it needs 11 looks. In the same way, a million is more than 983,040 (20 looks), which suggests 21. The table also jumps from 60 to 1,000 without showing how many doublings lie between, so the main payoff cannot be checked with the rule just taught.",
+  "category": "clarity",
+  "severity": "minor",
+  "fix": "Voice and caption: 'Four more doublings: 960 sorted numbers need at most ten looks. / Ten more doublings: almost a million, at most twenty.' Change the last two table rows to '960 numbers: at most 10 looks' and '983,040 numbers: at most 20 looks', with the teal notes '4 more doublings: + 4 looks' and '10 more doublings: + 10 looks'.",
+  "evidence": "Calculation: 60 × 2^4 = 960, and 6 + 4 = 10 looks. 960 × 2^10 = 983,040, and 10 + 10 = 20 looks. 1,000 and 1,000,000 are not in the sequence 15, 30, 60, ... They still need only 10 and 20 looks because the limits are 1,023 and 1,048,575, which the video never says. The worst-case formula floor(log2(n) + 1) is at https://en.wikipedia.org/wiki/Binary_search"
  },
  {
   "id": "B3",
-  "scene": "S01_Halving",
-  "line": "L02",
-  "time": 5.4,
-  "quote": "Forty is too small, so the whole left half is out.",
-  "issue": "The key reasoning step is skipped. Forty being too small rules out the left half only because the list is sorted, so everything left of forty is even smaller. 'Sorted' is mentioned once in L01 and never connected to the elimination. A beginner can miss that the method fails on an unsorted list, which is the condition in learning goal 1.",
-  "category": "missing",
-  "severity": "major",
-  "fix": "\"The middle one is forty: too small. The list is sorted,\\nso everything to its left is too small as well.\"",
-  "evidence": "Reasoning: in an unsorted list, a middle value of 40 says nothing about whether 61 is in the left half. The script has no line that gives sorting as the reason."
+  "scene": "S02_Counting",
+  "line": "L07",
+  "time": 35.9,
+  "quote": "Double the list to thirty: one look leaves at most fifteen.",
+  "issue": "The viewer has learned to look at 'the middle one', but thirty cards have no single middle card. Every list shown so far (15, 7, 3, 1) had an exact middle. The video does not say which card to take, so a careful beginner cannot see where 'at most fifteen' comes from: the two sides have 14 and 15 cards.",
+  "category": "clarity",
+  "severity": "minor",
+  "fix": "Voice and caption: 'Double the list to thirty. Two cards share the middle: look at either one, / and at most fifteen are left. Twice as long costs only one more look.'",
+  "evidence": "Calculation: 30 − 1 = 29 cards remain around the one that was checked, split 14 and 15. The standard procedure rounds the middle position down, and rounding up also works: https://en.wikipedia.org/wiki/Binary_search"
  },
  {
   "id": "B4",
+  "scene": "S02_Counting",
+  "line": "L07",
+  "time": 35.9,
+  "quote": "at most 4 looks",
+  "issue": "The first scene ends with 'Found in four looks', and then the table says 'at most 4 looks' without explaining 'at most'. The viewer never hears that a search can end earlier, for example after one look if the target is 40. It is easy to think that 15 numbers always take four looks, or that 'at most' is only a cautious phrase.",
+  "category": "missing",
+  "severity": "minor",
+  "fix": "Extend L05, voice and caption: 'Sixty-one. Found in four looks. / Fifteen numbers never need more. Forty would have taken only one.'",
+  "evidence": "In the list shown, 40 is the first card checked, so a search for 40 ends after one look. https://en.wikipedia.org/wiki/Binary_search gives the best case as one iteration, when the target is the middle element."
+ },
+ {
+  "id": "B5",
   "scene": "S01_Halving",
   "line": "L05",
-  "time": 22.7,
+  "time": 26.3,
   "quote": "Sixty-one. Found in four looks.",
-  "issue": "The looks are never counted while they happen. There is no counter on screen, and the yellow borders of the cards already checked (40, 68, 53) are dimmed until they are almost invisible. L04 also ends with 'One card is left', so a viewer may count three looks and not see that checking the last card is the fourth. The number of looks is what scene 2 builds on.",
-  "category": "clarity",
+  "issue": "The method is never named. No narrated line and no on-screen text shown says 'binary search'. The headings are only 'Halve the search' and 'Count the looks'. A newcomer finishes the video without the term needed to look the method up or recognise it later.",
+  "category": "missing",
   "severity": "minor",
-  "fix": "Add a counter below the cards that changes with each highlighted card: 'look 1', 'look 2', 'look 3', 'look 4'. Change L05 to: \"The fourth look: sixty-one. Found.\"",
-  "evidence": "In the code, set_opacity(0.15) is applied to the checked card together with the ruled-out cards, and no counter object exists. In the L05 frame the borders of 40, 53 and 68 are barely visible."
+  "fix": "Add the name to the heading of the first scene: 'Binary search: halve the search'. Or start L06 with it, voice and caption: 'This is binary search: every look removes at least half of what is left.'",
+  "evidence": "I checked all eight narrated lines and all eight frames, and the term does not appear. It is the standard name of the method: https://en.wikipedia.org/wiki/Binary_search"
  }
 ]

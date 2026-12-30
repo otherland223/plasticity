@@ -1,37 +1,98 @@
 {
- "schema": "explainer.review/1",
- "date": "2026-12-27",
- "script_sha256": "8351a2307a67b1e5bab8243448c2305d2cea72e67a2c50479d648d0c2ba28b07",
+ "schema": "plasticity.review/1",
+ "date": "2026-12-29",
+ "script_sha256": "44d3e92dbdbd9164db68c47db9a493680de591d48f5b434258a846e66d9768ac",
  "backend": "claude-cli",
  "model": "claude-opus-5-6",
  "web_search": true,
  "counts": {
   "findings": 6,
   "accepted": 0,
-  "modified": 6,
-  "rejected": 0,
+  "modified": 5,
+  "rejected": 1,
   "missed_by_both": 0
  },
  "status": "passed",
  "usage": {
   "calls": 3,
-  "input_tokens": 121022,
-  "output_tokens": 13427,
-  "searches": 1,
-  "cost_usd": 0.526
+  "input_tokens": 209018,
+  "output_tokens": 18945,
+  "searches": 2,
+  "cost_usd": 0.7395
  },
- "recheck": {
-  "date": "2026-12-27",
-  "backend": "claude-cli",
-  "model": "claude-opus-5-6",
-  "changed_lines": 3,
-  "findings": [],
-  "usage": {
-   "calls": 1,
-   "input_tokens": 5614,
-   "output_tokens": 860,
-   "searches": 0,
-   "cost_usd": 0.05
+ "rechecks": [
+  {
+   "date": "2026-12-29",
+   "backend": "claude-cli",
+   "model": "claude-opus-5-6",
+   "changed_lines": 3,
+   "removed_lines": 3,
+   "changes": [
+    {
+     "number": 1,
+     "done": true,
+     "note": "At 20 % and 40 % of L02, card 40 is highlighted with 'look 1' and all cards are bright; at 60 % the cards 3 to 40 are dimmed.",
+     "place": "S01_Halving L02",
+     "problem": null
+    },
+    {
+     "number": 2,
+     "done": true,
+     "note": "At 20 % to 60 % of L03, card 68 is highlighted with 'look 2' and 68 to 90 are bright; at 80 % they are dimmed.",
+     "place": "S01_Halving L03",
+     "problem": null
+    },
+    {
+     "number": 3,
+     "done": true,
+     "note": "At 40 % and 60 % of L04, card 53 is highlighted with 'look 3' and 47 is still bright; at 80 % only 61 is bright. At 20 % the picture still shows 'look 2', a short delay at the start that does not bring the problem back.",
+     "place": "S01_Halving L04",
+     "problem": null
+    },
+    {
+     "number": 4,
+     "done": true,
+     "note": "Voice and caption of L05 now say 'Looking for forty would have taken only one.' after 'Found in four looks.'",
+     "place": "S01_Halving L05",
+     "problem": null
+    },
+    {
+     "number": 5,
+     "done": true,
+     "note": "L06 now names binary search and concludes that fifteen numbers need at most four looks, in both voice and caption, and the bars 15, 7, 3, 1 match.",
+     "place": "S02_Counting L06",
+     "problem": null
+    },
+    {
+     "number": 6,
+     "done": true,
+     "note": "L08 has the proposed text in voice and caption, with the reasons for ten and for twenty looks.",
+     "place": "S02_Counting L08",
+     "problem": null
+    },
+    {
+     "number": 7,
+     "done": true,
+     "note": "The 1,000 row and its teal note are there at 20 % and 40 %, the yellow 1,000,000 row and its note appear by 60 %, the 'at most' columns line up, and the notes stay inside the frame.",
+     "place": "S02_Counting L08",
+     "problem": null
+    },
+    {
+     "number": 8,
+     "done": true,
+     "note": "The sources list contains all three new claims with the arithmetic and the Wikipedia link, and the Wikipedia article confirms one iteration when the target is the middle element.",
+     "place": "S02_Counting L08",
+     "problem": null
+    }
+   ],
+   "findings": [],
+   "usage": {
+    "calls": 1,
+    "input_tokens": 83655,
+    "output_tokens": 2322,
+    "searches": 0,
+    "cost_usd": 0.1868
+   }
   }
- }
+ ]
 }

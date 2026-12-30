@@ -1,0 +1,132 @@
+{
+ "verdicts": [
+  {
+   "findings": [
+    "A1",
+    "B1"
+   ],
+   "verdict": "ACCEPT-MODIFIED",
+   "severity": "major",
+   "reasoning": "The rows show the count before each look, but \"look 1: 15 left\" reads as its result, which contradicts both the voice and scene 1. \"Before look N\" with \"N left\" is the clearest fix: it keeps four rows for four looks and matches the voice, while \"look 1: 15 to check\" or \"to search\" could suggest that one look checks 15 cards.",
+   "evidence": "Source: left = [15, 7, 3, 1] is paired with f\"look {i + 1}\" and f\"{n} left\". The L02 frame shows 7 bright cards after look 1, L03 shows 3 after look 2, and L04 shows 1 after look 3. Calculation: floor(15/2) = 7."
+  },
+  {
+   "findings": [
+    "A2",
+    "B2"
+   ],
+   "verdict": "ACCEPT-MODIFIED",
+   "severity": "major",
+   "reasoning": "Doubling is learning goal 2, but no list is ever doubled on screen, and the jump from 15 to a million has to be taken on trust. I use B's split and growing table with shorter wording; A's chain alone would still not show why doubling adds one look.",
+   "evidence": "S02_Counting draws only the bars 15, 7, 3, 1 and the final text. Calculation: floor(log2 n) + 1 gives 15 → 4, 30 → 5, 60 → 6, 1,000 → 10 (512 <= 1,000 < 1,024) and 1,000,000 → 20 (524,288 <= 1,000,000 < 1,048,576). Doubling n always raises this maximum by exactly 1. The worst-case formula is confirmed at https://en.wikipedia.org/wiki/Binary_search"
+  },
+  {
+   "findings": [
+    "B3"
+   ],
+   "verdict": "ACCEPT-MODIFIED",
+   "severity": "major",
+   "reasoning": "Sorting is the reason the left half can be dropped, and the script never connects the two, although learning goal 1 depends on it. The new caption adds the reason but keeps \"Look at the middle one\", which introduces the word \"look\", and \"out\", which L03 uses again.",
+   "evidence": "\"Sorted\" appears in L01 and L07 only, never as a reason. https://en.wikipedia.org/wiki/Binary_search says binary search works on sorted arrays and eliminates the half in which the target cannot lie."
+  },
+  {
+   "findings": [
+    "B4"
+   ],
+   "verdict": "ACCEPT-MODIFIED",
+   "severity": "minor",
+   "reasoning": "No look is counted as it happens, and \"One card is left\" can hide that checking the last card is the fourth look. An on-screen counter solves this; L05 can stay, because \"Found in four looks\" states the total that scene 2 builds on.",
+   "evidence": "S01_Halving has no counter object, and the range `out` includes mid, so the checked card is dimmed to 0.15 too. In the L05 frame the borders of 40, 53 and 68 are barely visible."
+  }
+ ],
+ "missed": [],
+ "changes": [
+  {
+   "scene": "S01_Halving",
+   "line": "L02",
+   "kind": "text",
+   "old": "Look at the middle one. Forty is too small,\nso the whole left half is out.",
+   "new": "Look at the middle one. Forty is too small. The list is sorted,\nso the whole left half is even smaller: all of it is out.",
+   "spoken": null,
+   "findings": [
+    "B3"
+   ]
+  },
+  {
+   "scene": "S01_Halving",
+   "line": "L02",
+   "kind": "visual",
+   "old": null,
+   "new": "Add a counter below the row of cards (about y = -1.0, size 30, yellow). It shows \"look 1\" when card 40 is highlighted in L02, \"look 2\" for 68 in L03, \"look 3\" for 53 in L04 and \"look 4\" for 61 in L05. Change the number at the same moment as the yellow border appears, and keep \"look 4\" visible until the scene ends.",
+   "spoken": null,
+   "findings": [
+    "B4"
+   ]
+  },
+  {
+   "scene": "S02_Counting",
+   "line": "L06",
+   "kind": "visual",
+   "old": "Row labels \"look 1\" to \"look 4\" with \"15 left\", \"7 left\", \"3 left\", \"1 left\"",
+   "new": "Change the row labels to \"before look 1\", \"before look 2\", \"before look 3\", \"before look 4\". Keep the bars and \"15 left\", \"7 left\", \"3 left\", \"1 left\". Right-align the labels so they end about 0.25 left of the bars (bars start at x = -3.2); centred at x = -4.3 the longer text would almost touch them.",
+   "spoken": null,
+   "findings": [
+    "A1",
+    "B1"
+   ]
+  },
+  {
+   "scene": "S02_Counting",
+   "line": "L07",
+   "kind": "text",
+   "old": "So a list twice as long costs only one more look.\nA million sorted numbers need at most twenty.",
+   "new": "Double the list to thirty: one look leaves at most fifteen.\nSo a list twice as long costs only one more look.",
+   "spoken": null,
+   "findings": [
+    "A2",
+    "B2"
+   ]
+  },
+  {
+   "scene": "S02_Counting",
+   "line": "L07",
+   "kind": "text",
+   "old": null,
+   "new": "Keep doubling: a thousand sorted numbers need at most ten looks,\na million at most twenty.",
+   "spoken": null,
+   "findings": [
+    "A2",
+    "B2"
+   ]
+  },
+  {
+   "scene": "S02_Counting",
+   "line": "L07",
+   "kind": "visual",
+   "old": "The bars stay on screen and only \"1,000,000 numbers: at most 20 looks\" is added",
+   "new": "When L07 starts, fade out the bars and build a table row by row. During L07: \"15 numbers: at most 4 looks\", \"30 numbers: at most 5 looks\", \"60 numbers: at most 6 looks\", with a small \"×2\" and \"+1 look\" between neighbouring rows. During the new line that follows L07: \"…\", then \"1,000 numbers: at most 10 looks\", then the existing yellow line \"1,000,000 numbers: at most 20 looks\" as the last row. Put no \"×2\" next to the \"…\", and keep all rows above y = -2.2 so they stay clear of the two-line caption.",
+   "spoken": null,
+   "findings": [
+    "A2",
+    "B2"
+   ]
+  },
+  {
+   "scene": "S02_Counting",
+   "line": "L07",
+   "kind": "sources",
+   "old": "A sorted list of n elements needs at most floor(log2 n) + 1 looks; for 1,000,000 that is 20.",
+   "new": "Extend this claim in sources.json with the new table values: 15 → 4, 30 → 5, 60 → 6, 1,000 → 10 (2^9 = 512 <= 1,000 < 2^10 = 1,024), 1,000,000 → 20. Add a claim that doubling the list raises the maximum by exactly one look, because floor(log2(2n)) = floor(log2 n) + 1.",
+   "spoken": null,
+   "findings": [
+    "A2",
+    "B2"
+   ]
+  }
+ ],
+ "residual_risks": [
+  "The second text change for L07 has old = null: it is a new narrated line directly after L07, so later line numbers and timings shift.",
+  "The source of explainer.vlib was not supplied, so I could not check how voice and animation are synchronised. In S01 the cards dim about 0.5 s after the animation starts; if it runs alongside the voice, the left half may fade before the reason is spoken. Check this in the new render and delay the dimming to the second half of L02 if needed.",
+  "The positions given for the counter, the longer row labels and the table are estimates from the frames and source code. Check them for overlaps in a new render."
+ ]
+}

@@ -1,6 +1,6 @@
 """Real calls to a real model. They cost money, so they run only when asked for:
 
-    EXPLAINER_CONTRACT=claude-cli:claude-haiku-5-5 uv run pytest tests/test_contract.py
+    PLASTICITY_CONTRACT=claude-cli:claude-haiku-5-5 uv run pytest tests/test_contract.py
 """
 
 import io
@@ -9,10 +9,10 @@ import os
 import PIL.Image
 import pytest
 
-from explainer.llm import Image, Message, Request, get_provider
+from plasticity.llm import Image, Message, Request, get_provider
 
-SPECS = os.environ.get("EXPLAINER_CONTRACT", "").split()
-pytestmark = pytest.mark.skipif(not SPECS, reason="EXPLAINER_CONTRACT is not set")
+SPECS = os.environ.get("PLASTICITY_CONTRACT", "").split()
+pytestmark = pytest.mark.skipif(not SPECS, reason="PLASTICITY_CONTRACT is not set")
 
 
 @pytest.fixture(params=SPECS or ["none"])

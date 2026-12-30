@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plasticity</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="static/player.css">
+<script type="module" src="static/player.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav id="links" aria-label="About this video"></nav>
+</header>
+<main>
+  <section class="stage" aria-label="Video">
+    <div class="player">
+      <div class="screen" id="screen">
+        <video id="video" playsinline preload="metadata"></video>
+        <svg id="drawing" aria-hidden="true"></svg>
+        <div id="board" role="group" aria-label="Shown by the answer" hidden></div>
+        <button id="back" type="button" hidden></button>
+        <button id="start" type="button" aria-label="Play the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>
+      </div>
+      <div class="controls" role="group" aria-label="Playback">
+        <button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off" d="M8 5l12 7-12 7z"/><path class="on" d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button>
+        <span class="clock"><time id="now">0:00</time> / <time id="end">0:00</time></span>
+        <button id="mute" type="button" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off stroke" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>
+          <path class="on stroke" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
+        <button id="cc" type="button" aria-label="CC, captions as text" title="Captions as text" aria-pressed="false">CC</button>
+        <button id="full" type="button" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off stroke" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+          <path class="on stroke" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+      </div>
+    </div>
+    <div class="journey" id="journey">
+      <ol id="chapters" aria-label="Chapters"></ol>
+      <div id="map">
+        <svg id="path" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <defs><clipPath id="done"><rect id="travelled" width="0" height="200"/></clipPath></defs>
+          <path class="beam"/><path class="strands"/>
+          <g clip-path="url(#done)"><path class="beam"/><path class="strands glow"/><path class="strands"/></g>
+        </svg>
+        <div id="stops" aria-hidden="true"></div>
+        <div id="traveller" aria-hidden="true"></div>
+        <input id="position" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the video">
+        <div id="asked" role="group" aria-label="Your questions"></div>
+        <div id="peek" aria-hidden="true" hidden><p><span id="peek-text"></span> <time id="peek-time"></time></p></div>
+      </div>
+    </div>
+  </section>
+  <section class="talk" aria-label="Questions">
+    <div id="log">
+      <p class="hint">Pause anywhere and ask about what you see.
+        <span class="keys">Press <kbd>/</kbd> to write, <kbd>Esc</kbd> to go on watching.</span></p>
+    </div>
+    <p id="status" class="unseen" role="status"></p>
+    <div id="starters" role="group" aria-label="Suggested questions"></div>
+    <form id="form">
+      <label for="question">Question about <output id="moment">0:00</output></label>
+      <div class="field">
+        <textarea id="question" rows="2" maxlength="2000" required></textarea>
+        <button id="send">Ask</button>
+      </div>
+      <div class="options">
+        <button id="mic" type="button" hidden>Speak a question</button>
+        <label id="aloud-option" hidden><input id="aloud" type="checkbox"> Read answers aloud</label>
+        <label id="search-option" hidden><input id="search" type="checkbox"> Search the web</label>
+        <button id="quiet" type="button" hidden>Stop reading</button>
+      </div>
+    </form>
+    <p id="model" class="hint"></p>
+  </section>
+</main>
+</body>
+</html>

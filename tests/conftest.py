@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from explainer.bundle import build_bundle
-from explainer.render.stitch import render
+from plasticity.bundle import build_bundle
+from plasticity.render.stitch import render
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "binary_search"
 

@@ -6,8 +6,8 @@ import random
 
 import pytest
 
-from explainer.player.overlay import MAX_SHAPES, OverlayFilter, place, read_shapes
-from explainer.player.voice import Sentences, spoken
+from plasticity.player.overlay import MAX_SHAPES, BlockFilter, place, read_shapes
+from plasticity.player.voice import Sentences, spoken
 
 ANCHORS = [{"name": "a", "box": [0.4, 0.4, 0.5, 0.5]}, {"name": "b", "box": [0.6, 0.4, 0.7, 0.5]},
            {"name": "row", "box": [0.1, 0.38, 0.9, 0.52]}, {"name": "corner", "box": [0.0, 0.0, 0.05, 0.05]},
@@ -20,7 +20,7 @@ def shapes(*items):
 
 @pytest.mark.parametrize("side", [None, "left", "right", "above", "below"])
 @pytest.mark.parametrize("name", [a["name"] for a in ANCHORS])
-def test_arrow_ends_inside_its_object(name, side):
+def test_arrow_ends_inside_its_object(name, side):  # R-ASK-2
     (arrow,) = shapes({"shape": "arrow", "anchor": name, "text": "here", **({"from": side} if side else {})})
     left, top, right, bottom = next(a["box"] for a in ANCHORS if a["name"] == name)
     assert left < arrow["tip"][0] < right and top < arrow["tip"][1] < bottom
@@ -47,7 +47,7 @@ def test_arrow_comes_from_the_free_side():
     '[{"shape": "box", "anchor": "a", "onclick": "x"}]',
     '[{"shape": "box", "anchor": "a", "text": "' + "x" * 61 + '"}]',
     "[" * 100_000, "[" * 5000, " " * 30_000 + "[]"])
-def test_broken_blocks_draw_nothing(block):
+def test_broken_blocks_draw_nothing(block):  # R-ASK-2
     assert place(read_shapes(block), ANCHORS) == []
 
 
@@ -83,7 +83,7 @@ def _anything(rng, depth=0):
     return right
 
 
-def test_random_blocks_never_crash_and_never_draw_outside():
+def test_random_blocks_never_crash_and_never_draw_outside():  # R-ASK-2
     rng, drawn = random.Random(1), 0
     for _ in range(4000):
         value = _anything(rng) if rng.random() < 0.3 else [_anything(rng) for _ in range(rng.randrange(1, 15))]
@@ -103,12 +103,13 @@ def test_random_blocks_never_crash_and_never_draw_outside():
 
 def test_filter_gives_the_same_result_for_any_cut():
     rng = random.Random(2)
-    parts = ["Text. ", "```overlay\n[1]\n```", "```python\nx\n```", "``", "`a`", "```over", "\n", "```overlay"]
+    parts = ["Text. ", "```overlay\n[1]\n```", "```python\nx\n```", "``", "`a`", "```over", "\n", "```overlay",
+             "```board\n{}\n```", "```b"]
     for _ in range(500):
         text = "".join(rng.choices(parts, k=rng.randrange(1, 7)))
         results = set()
         for size in (1, 2, 5, len(text)):
-            f, shown, blocks = OverlayFilter(), "", []
+            f, shown, blocks = BlockFilter(), "", []
             for i in range(0, len(text), size):
                 t, b = f.feed(text[i:i + size])
                 shown, blocks = shown + t, blocks + b

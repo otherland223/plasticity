@@ -1,6 +1,6 @@
 """The real voice and the real ears. They need the `voice` extra and load models, so they run only when asked for:
 
-    EXPLAINER_VOICE_TEST=1 uv run pytest -s tests/test_voice.py
+    PLASTICITY_VOICE_TEST=1 uv run pytest -s tests/test_voice.py
 """
 
 import base64
@@ -13,14 +13,14 @@ import pytest
 import soundfile as sf
 from starlette.testclient import TestClient
 
-from explainer.llm.base import Provider, Reply
-from explainer.player import create_app
-from explainer.player.voice import Voice
-from explainer.tools.asr_check import norm
-from explainer.vlib.tts import device
+from plasticity.llm.base import Provider, Reply
+from plasticity.player import create_app
+from plasticity.player.voice import Voice
+from plasticity.tools.asr_check import norm
+from plasticity.vlib.tts import device
 
 pytestmark = [pytest.mark.render,
-              pytest.mark.skipif(not os.environ.get("EXPLAINER_VOICE_TEST"), reason="EXPLAINER_VOICE_TEST is not set")]
+              pytest.mark.skipif(not os.environ.get("PLASTICITY_VOICE_TEST"), reason="the voice test is off")]
 FIRST = "Because the list is sorted, everything to the left of forty is even smaller."
 LIMIT = 1.5  # seconds from the first sentence of the model to its sound
 

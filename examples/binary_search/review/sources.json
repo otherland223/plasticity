@@ -5,5 +5,11 @@
   "source": "Arithmetic: 2^9 = 512 <= 1,000 < 2^10 = 1,024, and 2^19 = 524,288 <= 1,000,000 < 2^20 = 1,048,576.", "status": "verified"},
  {"claim": "Doubling the list raises the maximum by exactly one look.",
   "source": "Arithmetic: floor(log2(2n)) = floor(log2 n) + 1.", "status": "verified"},
+ {"claim": "Six looks reduce 1,000 numbers to at most 15, so 6 + 4 = 10 looks are enough.",
+  "source": "Arithmetic, the larger part after each look: 1,000, 500, 250, 125, 62, 31, 15.", "status": "verified"},
+ {"claim": "Ten doublings of 1,000 pass a million, so 10 + 10 = 20 looks are enough.",
+  "source": "Arithmetic: 1,000 x 2^10 = 1,024,000 >= 1,000,000.", "status": "verified"},
+ {"claim": "A search for 40 in the list shown ends after one look.",
+  "source": "40 is the middle (8th) of the 15 numbers. In the best case, binary search needs one look: https://en.wikipedia.org/wiki/Binary_search", "status": "verified"},
  {"claim": "The 15 numbers in the first scene.", "source": "Made up for this video.", "status": "illustrative"}
 ]

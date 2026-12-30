@@ -1,4 +1,4 @@
-"""The M1 test: the bundle passes its schema, its keyframes are the right frames, and damage is found."""
+"""The bundle passes its schema, its keyframes are the right frames, and damage is found."""
 
 import json
 import random
@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from explainer.bundle import build_bundle, validate_bundle
-from explainer.bundle.build import _journey, keyframe_offset, sha256
-from explainer.bundle.phash import distance
-from explainer.render.media import grab_frame
-from explainer.render.stitch import render
+from plasticity.bundle import build_bundle, validate_bundle
+from plasticity.bundle.build import _journey, keyframe_offset, sha256
+from plasticity.bundle.phash import distance
+from plasticity.render.media import grab_frame
+from plasticity.render.stitch import render
 
 pytestmark = pytest.mark.render
 
@@ -34,7 +34,7 @@ def manifest(folder):
     return json.loads((folder / "manifest.json").read_text())
 
 
-def test_valid_and_complete(bundle):
+def test_valid_and_complete(bundle):  # R-BUN-1
     folder, warnings = bundle
     assert validate_bundle(folder) == []
     # no warning about the review: the published audit trail of the example belongs to exactly this narration
@@ -48,7 +48,7 @@ def test_valid_and_complete(bundle):
     assert [c["title"] for c in manifest(folder)["chapters"]] == ["Halve the search", "Count the looks"]
 
 
-def test_keyframes_match_the_stills_of_each_scene(bundle, result, tmp_path):
+def test_keyframes_match_the_stills_of_each_scene(bundle, result, tmp_path):  # R-BUN-1
     """The keyframe is cut from the joined video at chapter start + x, the still from the scene's own clip at x."""
     folder, _ = bundle
     stills = {}
@@ -61,13 +61,13 @@ def test_keyframes_match_the_stills_of_each_scene(bundle, result, tmp_path):
             assert d <= 6 if scene == ch["scene"] else d >= 12, (ch["scene"], scene, d)
 
 
-def test_building_twice_gives_the_same_bundle(bundle, tmp_path):
+def test_building_twice_gives_the_same_bundle(bundle, tmp_path):  # R-BUN-5
     folder, _ = bundle
     again, _ = build_bundle(folder.parent / "video.py", tmp_path / "again")
     assert manifest(again) == manifest(folder)
 
 
-def test_anchor_box_is_where_the_object_is(bundle, tmp_path):
+def test_anchor_box_is_where_the_object_is(bundle, tmp_path):  # R-BUN-2
     folder, _ = bundle
     found = [a for a in json.loads((folder / "anchors.json").read_text()) if a["name"] == "cards[10]"]
     assert found[-1]["text"] == "61"
@@ -81,9 +81,9 @@ def test_anchor_box_is_where_the_object_is(bundle, tmp_path):
     assert np.allclose(seen, found[-1]["box"], atol=0.012)
 
 
-def test_moving_objects_have_no_box_and_plain_scenes_are_allowed(tmp_path):
+def test_moving_objects_have_no_box_and_plain_scenes_are_allowed(tmp_path):  # R-BUN-2
     (tmp_path / "video.py").write_text("""
-from explainer.vlib import *
+from plasticity.vlib import *
 
 class S01_Move(Base):
     def construct(self):
@@ -147,7 +147,7 @@ def swap_keyframes(folder):
 
 DAMAGE = {
     "unknown field": (edit_json("manifest.json", lambda m: m.update(extra=1)), "extra"),
-    "wrong schema version": (edit_json("manifest.json", lambda m: m.update(schema="explainer.bundle/2")), "schema"),
+    "wrong schema version": (edit_json("manifest.json", lambda m: m.update(schema="plasticity.bundle/2")), "schema"),
     "absolute path": (edit_json("manifest.json", lambda m: m.update(narration="/etc/passwd")), "narration"),
     "path out of the bundle": (edit_json("manifest.json", lambda m: m.update(captions="../captions.vtt")), "captions"),
     "not json": (edit("manifest.json", lambda s: s[:50]), "manifest.json"),
@@ -163,7 +163,8 @@ DAMAGE = {
     "box in no chapter": (edit_json("anchors.json", lambda a: a[0].update(t1=999)), "outside its chapter"),
     "stops go back": (edit_json("manifest.json", lambda m: m["journey"]["stops"].reverse()), "in order"),
     "stop after the end": (edit_json("manifest.json", lambda m: m["journey"]["stops"][-1].update(t=999)), "in order"),
-    "stop too high": (edit_json("manifest.json", lambda m: m["journey"]["stops"][0].update(level=2)), "journey"),
+    "stop too high": (edit_json("manifest.json", lambda m: m["journey"]["stops"][0].update(band=[0, 2])), "journey"),
+    "beam upside down": (edit_json("manifest.json", lambda m: m["journey"]["stops"][0].update(band=[1, 0])), "edge of"),
     "gap between chapters": (edit_json("manifest.json", lambda m: m["chapters"][1].update(start=99.0)), "starts at 99"),
     "wrong duration": (edit_json("manifest.json", lambda m: m["video"].update(duration=50)), "50.00"),
     "wrong keyframe": (swap_keyframes, "is not the frame at"),
@@ -172,7 +173,7 @@ DAMAGE = {
 
 
 @pytest.mark.parametrize("name", DAMAGE)
-def test_damage_is_found(bundle, tmp_path, name):
+def test_damage_is_found(bundle, tmp_path, name):  # R-BUN-3
     folder = tmp_path / "bundle"
     shutil.copytree(bundle[0], folder)
     damage, message = DAMAGE[name]
@@ -181,7 +182,7 @@ def test_damage_is_found(bundle, tmp_path, name):
     assert any(message in e for e in errors), errors
 
 
-def test_random_manifests_never_crash_the_validator(bundle, tmp_path):
+def test_random_manifests_never_crash_the_validator(bundle, tmp_path):  # R-BUN-3
     folder = tmp_path / "b"
     shutil.copytree(bundle[0], folder)
     good, rng = (folder / "manifest.json").read_text(), random.Random(3)
@@ -202,15 +203,15 @@ def test_random_manifests_never_crash_the_validator(bundle, tmp_path):
     assert refused > 100
 
 
-def test_journey(bundle):
+def test_journey(bundle):  # R-PLAY-1, R-PLAY-4
     m = json.loads((bundle[0] / "manifest.json").read_text())
     rows = [json.loads(line) for line in (bundle[0] / "narration.jsonl").read_text().splitlines()]
     assert [s["t"] for s in m["journey"]["stops"]] == [r["t_abs"] for r in rows]
 
 
-@pytest.mark.parametrize("stops, measures", [([9], {}), ([0], {}), ([2, 1], {}), ([1, 1], {}), ([1], {"S09": "x"})])
-def test_wrong_journey_is_refused(tmp_path, stops, measures):
+@pytest.mark.parametrize("stops", [[9], [0], [2, 1], [1, 1]])
+def test_wrong_journey_is_refused(tmp_path, stops):  # R-BUN-3
     path = tmp_path / "journey.json"
-    path.write_text(json.dumps({"measures": measures, "stops": [{"line": n, "label": "x", "level": 0} for n in stops]}))
+    path.write_text(json.dumps({"stops": [{"line": n, "label": "x", "band": [0, 1]} for n in stops]}))
     with pytest.raises(RuntimeError, match="journey.json"):
-        _journey(path, [{"t_abs": i} for i in range(8)], ["S01"])
+        _journey(path, [{"t_abs": i} for i in range(8)])

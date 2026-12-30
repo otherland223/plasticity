@@ -2,11 +2,11 @@ import json
 
 import pytest
 
-from explainer.script_log import absolute_rows, latest_rows
-from explainer.tools.asr_check import diffs, norm
-from explainer.tools.set_say import SayEditor
-from explainer.vlib.spoken import speakable
-from explainer.vlib.tts import tts
+from plasticity.script_log import absolute_rows, latest_rows
+from plasticity.tools.asr_check import diffs, norm
+from plasticity.tools.set_say import SayEditor
+from plasticity.vlib.spoken import speakable
+from plasticity.vlib.tts import tts
 
 
 def row(scene, t, spoken="x"):
@@ -25,15 +25,15 @@ def test_latest_rows_keeps_the_last_render_of_each_scene(tmp_path):
     assert [(r["scene"], r["spoken"]) for r in latest_rows(log)] == [("S01", "x"), ("S02", "new")]
 
 
-def test_absolute_rows():
+def test_absolute_rows():  # R-VID-1
     chapters = [{"scene": "S01", "start": 0.0, "duration": 10.0}, {"scene": "S02", "start": 10.0, "duration": 5.0}]
     rows = absolute_rows([row("S01", 1), row("S02", 2.5), row("S99_removed", 0)], chapters)
     assert [r["t_abs"] for r in rows] == [1.0, 12.5]
 
 
-def test_stub_voice_is_cached_and_longer_for_longer_text(tmp_path, monkeypatch):
+def test_stub_voice_is_cached_and_longer_for_longer_text(tmp_path, monkeypatch):  # R-VID-2
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("EXPLAINER_TTS", "stub")
+    monkeypatch.setenv("PLASTICITY_TTS", "stub")
     path, short = tts("one two three")
     assert tts("one two three") == (path, short)
     assert tts("one two three four five six")[1] > short
@@ -41,12 +41,12 @@ def test_stub_voice_is_cached_and_longer_for_longer_text(tmp_path, monkeypatch):
 
 
 def test_unknown_voice_backend(monkeypatch):
-    monkeypatch.setenv("EXPLAINER_TTS", "nope")
+    monkeypatch.setenv("PLASTICITY_TTS", "nope")
     with pytest.raises(ValueError, match="nope"):
         tts("x")
 
 
-def test_asr_diff_ignores_spelling_but_not_words():
+def test_asr_diff_ignores_spelling_but_not_words():  # R-VID-3
     assert diffs(norm("22 PRs in the allowlist"), norm("twenty two P Rs in the allow list")) == []
     assert diffs(norm("the left half"), norm("the last half")) == [("left", "last")]
 

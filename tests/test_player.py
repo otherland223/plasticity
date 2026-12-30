@@ -10,11 +10,11 @@ import pytest
 import soundfile as sf
 from starlette.testclient import TestClient
 
-from explainer.llm import Image, LLMError
-from explainer.llm.base import Provider, Reply
-from explainer.player import Bundle, build_request, create_app
-from explainer.player.evaluate import evaluate, link_problem
-from explainer.player.voice import Voice
+from plasticity.llm import Image, LLMError
+from plasticity.llm.base import Provider, Reply
+from plasticity.player import Bundle, build_request, create_app
+from plasticity.player.evaluate import evaluate, link_problem
+from plasticity.player.voice import Voice
 
 pytestmark = pytest.mark.render
 
@@ -50,7 +50,7 @@ def events(response):
     return [(b[0].removeprefix("event: "), json.loads(b[1].removeprefix("data: "))) for b in blocks]
 
 
-def test_answer_arrives_as_events(example_bundle):
+def test_answer_arrives_as_events(example_bundle):  # R-ASK-5
     fake = Fake("It is ", "61\n\nReally.")
     body = {"t": 5, "question": " Why? ", "frame_b64": jpeg()}
     got = events(client(example_bundle, fake).post("/api/ask", json=body))
@@ -61,7 +61,7 @@ def test_answer_arrives_as_events(example_bundle):
     assert PIL.Image.open(io.BytesIO(next(p for p in parts if isinstance(p, Image)).data)).size == (64, 36)
 
 
-def test_what_the_model_sees(example_bundle):
+def test_what_the_model_sees(example_bundle):  # R-ASK-1
     bundle = Bundle(example_bundle)
     rows = bundle.rows
     t = rows[1]["t_abs"] + rows[1]["dur"] - 0.1
@@ -96,7 +96,7 @@ def test_bad_questions_never_reach_the_model(example_bundle, body):
     assert fake.requests == []
 
 
-def test_requests_from_other_pages_are_refused(example_bundle):
+def test_requests_from_other_pages_are_refused(example_bundle):  # R-SAFE-1
     fake, body = Fake("x"), {"t": 1, "question": "x"}
     c = client(example_bundle, fake)
     for origin in ("https://evil.example", "null", "http://localhost:9999"):
@@ -109,12 +109,13 @@ def test_requests_from_other_pages_are_refused(example_bundle):
     assert c.post("/api/ask", json=body, headers={"Origin": "http://localhost:8420"}).status_code == 200
 
 
-def test_errors_reach_the_viewer(example_bundle):
+def test_errors_reach_the_viewer(example_bundle):  # R-SAFE-5
     body = {"t": 1, "question": "x"}
     got = events(client(example_bundle, Fake("Par", error=LLMError("rate limited"))).post("/api/ask", json=body))
     assert got == [("text", {"text": "Par"}), ("error", {"message": "rate limited"})]
     c = client(example_bundle, Fake(error=KeyError("secret")), raise_server_exceptions=False)
-    assert events(c.post("/api/ask", json=body)) == [("error", {"message": "the server failed: KeyError"})]
+    message = "the server failed: KeyError. The terminal says more."
+    assert events(c.post("/api/ask", json=body)) == [("error", {"message": message})]
 
 
 def test_files(example_bundle):
@@ -140,7 +141,7 @@ def test_link_check():
     assert link_problem("No link.", rows, 60) is None
 
 
-def test_evaluation(example_bundle):
+def test_evaluation(example_bundle):  # R-ASK-7
     def verdict(i, correct=True):
         return {"id": i, "correct": correct, "grounded": True, "reason": "r"}
 
@@ -172,7 +173,22 @@ def test_drawing_is_taken_out_of_the_text(example_bundle):
         assert left < x < right and top < y < bottom
 
 
-def test_only_pages_that_the_search_returned_become_links(example_bundle):
+def test_moment_for_the_board(example_bundle):  # R-ASK-8
+    block = ('```board\n[{"at": 13, "from": 8, "caption": "Look 1", '
+             '"notes": [{"anchor": "cards[10]", "text": "61"}]}]\n```')
+    fake = Fake(f"Here.\n{block}\nMore.{block}")
+    c = client(example_bundle, fake)
+    got = events(c.post("/api/ask", json={"t": 40, "question": "x"}))
+    assert "".join(d["text"] for e, d in got if e == "text") == "Here.\n\nMore."
+    ((picture,),) = [d["pictures"] for e, d in got if e == "board"]  # one for an answer
+    assert (picture["at"], picture["from"], len(picture["notes"])) == (13, 8, 1)
+    assert "cards[10]" in fake.requests[0].system.split("<objects_in_the_video>")[-1]
+    history = [{"role": "user", "text": "x", "t": 40}, {"role": "assistant", "text": "Here.", "shown": "0:13. Look 1"}]
+    c.post("/api/ask", json={"t": 40, "question": "y", "history": history})
+    assert "showed on the board: 0:13. Look 1) y" in fake.requests[1].messages[-1].parts[-1]
+
+
+def test_only_pages_that_the_search_returned_become_links(example_bundle):  # R-ASK-4
     good, other = "https://a.example/x", "https://b.example/"
     fake = Fake(f"See [A]({good}) and [invented](https://evil.example/?q=1).",
                 sources=[{"url": good, "title": "A"}, {"url": good, "title": "A"}, {"url": other, "title": "B"},
@@ -199,7 +215,7 @@ def test_same_page_written_differently(example_bundle, written, found, shown):
     assert [d for e, d in got if e == "citation"] == ([{"url": written, "title": "it"}] if shown else [])
 
 
-def test_answer_is_read_aloud_sentence_by_sentence(example_bundle):
+def test_answer_is_read_aloud_sentence_by_sentence(example_bundle):  # R-ASK-6
     fake = Fake("It is **six", "ty-one**. See [0:33](t=33). ", BLOCK, " Really")
     c = client(example_bundle, fake, voice=Voice("stub"))
     got = events(c.post("/api/ask", json={"t": 13, "question": "x", "tts": True}))
@@ -210,7 +226,7 @@ def test_answer_is_read_aloud_sentence_by_sentence(example_bundle):
     assert not [1 for e, _ in events(c.post("/api/ask", json={"t": 13, "question": "x"})) if e == "audio"]
 
 
-def test_first_sentence_is_spoken_while_the_model_still_writes(example_bundle):
+def test_first_sentence_is_spoken_while_the_model_still_writes(example_bundle):  # R-ASK-6
     spoken = threading.Event()
 
     class Slow(Fake):
@@ -241,7 +257,7 @@ def test_broken_voice_does_not_break_the_answer(example_bundle):
     assert "RuntimeError" in next(d for e, d in got if e == "audio")["error"]
 
 
-def test_spoken_question(example_bundle):
+def test_spoken_question(example_bundle):  # R-ASK-6
     class Ears(Voice):
         def __init__(self):
             super().__init__("stub")
@@ -261,14 +277,14 @@ def test_spoken_question(example_bundle):
     assert off.post("/api/transcribe", content=wav, headers={"Content-Type": "audio/wav"}).status_code == 404
 
 
-def test_network_access_needs_the_token(example_bundle):
+def test_network_access_needs_the_token(example_bundle):  # R-SAFE-1
     fake, body = Fake("x"), {"t": 1, "question": "x"}
     c = client(example_bundle, fake, token="right")
     for path in ("/", "/?token=wrong", "/?token=", "/bundle/manifest.json", "/bundle/manifest.json?token=right",
                  "/api/info", "/static/player.js"):
         assert c.get(path).status_code == 401, path
     assert c.post("/api/ask", json=body).status_code == 401
-    assert c.get("/", headers={"Cookie": "explainer_token=wrong"}).status_code == 401
+    assert c.get("/", headers={"Cookie": "plasticity_token=wrong"}).status_code == 401
     assert fake.requests == []
     first = c.get("/?token=right", follow_redirects=False)
     assert first.status_code == 303 and first.headers["location"] == "/"  # the token leaves the address bar

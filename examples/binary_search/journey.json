@@ -1,13 +1,13 @@
 {
- "measures": {"S01_Halving": "numbers still possible", "S02_Counting": "looks needed at most"},
+ "strands": 15,
  "stops": [
-  {"line": 1, "label": "15 left", "level": 1.0},
-  {"line": 2, "label": "7 left", "level": 0.47},
-  {"line": 3, "label": "3 left", "level": 0.2},
-  {"line": 4, "label": "1 left", "level": 0.07},
-  {"line": 5, "label": "61 found", "level": 0.07},
-  {"line": 6, "label": "15: 4 looks", "level": 0.2},
-  {"line": 7, "label": "30: 5 looks", "level": 0.25},
-  {"line": 8, "label": "1,000,000: 20", "level": 1.0}
+  {"line": 1, "label": "Find 61 in 15 sorted cards", "band": [0, 1]},
+  {"line": 2, "label": "40 is too small", "band": [0.533, 1], "card": "40", "at": 0.5},
+  {"line": 3, "label": "68 is too big", "band": [0.533, 0.733], "card": "68", "at": 0.767},
+  {"line": 4, "label": "53 is too small", "band": [0.667, 0.733], "card": "53", "at": 0.633},
+  {"line": 5, "label": "61 is found", "band": [0.667, 0.733], "card": "61", "at": 0.7, "hit": true},
+  {"line": 6, "label": "Each look removes at least half", "band": [0.6, 0.8], "card": "15"},
+  {"line": 7, "label": "Twice as many: one more look", "band": [0.5, 0.95], "card": "30"},
+  {"line": 8, "label": "A million: at most 20 looks", "band": [0, 1], "card": "1 million"}
  ]
 }

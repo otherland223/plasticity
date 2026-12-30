@@ -1,49 +1,105 @@
 # Fact review
 
-**Passed. No open changes.**
+**No open changes after a review by AI.**
 
-Two AI reviewers looked for errors independently. One knew the brief, the other saw only what a viewer sees. A third AI decided on each finding without knowing which reviewer it came from.
+Two AI reviewers looked for errors independently. One knew the brief, the other saw only what a viewer sees. A third AI decided on each finding. It was not told which reviewer a finding came from, but the words of a finding can give it away.
 
-- 6 findings: 0 accepted, 6 accepted with another fix, 0 rejected. 0 more problems found by the adjudicator.
-- 2026-12-27, claude-opus-5-6 (claude-cli), with web search.
+- 6 findings: 0 accepted, 5 accepted with another repair, 1 rejected. 0 more problems found by the adjudicator.
+- 2026-12-29, claude-opus-5-6 (claude-cli), with web search.
 - No human expert is part of this process. Errors can remain.
 
-## Verdicts
+## Findings
 
-| Finding | Where | Problem | Verdict | Why | Evidence |
-|---|---|---|---|---|---|
-| A1, B1 | S02_Counting L06 | (major) “look 1 — 15 left / look 2 — 7 left / look 3 — 3 left / look 4 — 1 left”: The bars show how many numbers are left before each look, but "look 1: 15 left" reads as the result of look 1. The viewer has just seen look 1 leave 7 cards and look 3 leave one card ("One card is left"). The voice is also saying that every look removes at least half, while the first row seems to show a look that removed nothing. | ACCEPT-MODIFIED | The rows show the count before each look, but "look 1: 15 left" reads as its result, which contradicts both the voice and scene 1. "Before look N" with "N left" is the clearest fix: it keeps four rows for four looks and matches the voice, while "look 1: 15 to check" or "to search" could suggest that one look checks 15 cards. | Source: left = [15, 7, 3, 1] is paired with f"look {i + 1}" and f"{n} left". The L02 frame shows 7 bright cards after look 1, L03 shows 3 after look 2, and L04 shows 1 after look 3. Calculation: floor(15/2) = 7. |
-| A2, B2 | S02_Counting L07 | (major) “A million sorted numbers need at most twenty.”: The number is correct, but it arrives with no step between 15 numbers in 4 looks and a million in 20. A newcomer watching once cannot do the repeated doubling in their head, so the main payoff has to be taken on trust. The chart still shows only the 15-number example. | ACCEPT-MODIFIED | Doubling is learning goal 2, but no list is ever doubled on screen, and the jump from 15 to a million has to be taken on trust. I use B's split and growing table with shorter wording; A's chain alone would still not show why doubling adds one look. | S02_Counting draws only the bars 15, 7, 3, 1 and the final text. Calculation: floor(log2 n) + 1 gives 15 → 4, 30 → 5, 60 → 6, 1,000 → 10 (512 &lt;= 1,000 &lt; 1,024) and 1,000,000 → 20 (524,288 &lt;= 1,000,000 &lt; 1,048,576). Doubling n always raises this maximum by exactly 1. The worst-case formula is confirmed at https://en.wikipedia.org/wiki/Binary_search |
-| B3 | S01_Halving L02 | (major) “Forty is too small, so the whole left half is out.”: The key reasoning step is skipped. Forty being too small rules out the left half only because the list is sorted, so everything left of forty is even smaller. 'Sorted' is mentioned once in L01 and never connected to the elimination. A beginner can miss that the method fails on an unsorted list, which is the condition in learning goal 1. | ACCEPT-MODIFIED | Sorting is the reason the left half can be dropped, and the script never connects the two, although learning goal 1 depends on it. The new caption adds the reason but keeps "Look at the middle one", which introduces the word "look", and "out", which L03 uses again. | "Sorted" appears in L01 and L07 only, never as a reason. https://en.wikipedia.org/wiki/Binary_search says binary search works on sorted arrays and eliminates the half in which the target cannot lie. |
-| B4 | S01_Halving L05 | (minor) “Sixty-one. Found in four looks.”: The looks are never counted while they happen. There is no counter on screen, and the yellow borders of the cards already checked (40, 68, 53) are dimmed until they are almost invisible. L04 also ends with 'One card is left', so a viewer may count three looks and not see that checking the last card is the fourth. The number of looks is what scene 2 builds on. | ACCEPT-MODIFIED | No look is counted as it happens, and "One card is left" can hide that checking the last card is the fourth look. An on-screen counter solves this; L05 can stay, because "Found in four looks" states the total that scene 2 builds on. | S01_Halving has no counter object, and the range `out` includes mid, so the checked card is dimmed to 0.15 too. In the L05 frame the borders of 40, 53 and 68 are barely visible. |
+### B1: S01_Halving L02
+
+> Look at the middle one. Forty is too small. The list is sorted, so the whole left half is even smaller: all of it is out.
+
+**Problem (major).** The picture runs ahead of the voice. The border on 40 and the greying of 3 to 40 appear to be over about one second after the line starts, while the voice is still saying 'Look at the middle one'. Card 40 is then almost invisible when the voice compares it with 61, and the left half is gone several seconds before the reason (the list is sorted) is spoken. The central step looks like an unexplained jump. L03 (68) and L04 (53) have the same problem: the card being judged is already dark when it is judged.
+
+**Decision: accepted, with another repair.** The cards go dark about 1.2 s after each line starts, so the left half disappears before the voice gives the reason (the list is sorted), which is the core of learning goal 1. I keep the text and tie the dimming to a fraction of each line's duration, because fixed seconds would break with another voice.
+
+**Evidence.** S01_Halving plays the highlight (0.5 s) and the dimming (0.7 s) directly after self.say(line), with no wait. Calculation for L06: 35.9 - 31.6 = 4.3 s, but its animations take 1.0 + 3 x 0.6 = 2.8 s. That would leave 1.5 s for ten spoken words, so animation and voice must overlap. In L02, 'so the whole left half' starts only after 13 of about 26 words, roughly 5 s into a 10.3 s line.
+
+### B4: S02_Counting L07
+
+> at most 4 looks
+
+**Problem (minor).** The first scene ends with 'Found in four looks', and then the table says 'at most 4 looks' without explaining 'at most'. The viewer never hears that a search can end earlier, for example after one look if the target is 40. It is easy to think that 15 numbers always take four looks, or that 'at most' is only a cautious phrase.
+
+**Decision: accepted, with another repair.** The brief says that 'at most' matters because a lucky search ends earlier, but the video never shows or says this, and the table's 'at most 4 looks' appears without a link to the bars. I put the lucky case in L05 and the limit of four in L06, where the bars show the reason for it.
+
+**Evidence.** No line in L01 to L08 mentions an earlier end. In the source, 40 is the first card checked: (0 + 14) // 2 = 7 and NUMBERS[7] = 40. https://en.wikipedia.org/wiki/Binary_search gives one iteration as the best case, when the target is the middle element.
+
+### B5: S01_Halving L05
+
+> Sixty-one. Found in four looks.
+
+**Problem (minor).** The method is never named. No narrated line and no on-screen text shown says 'binary search'. The headings are only 'Halve the search' and 'Count the looks'. A newcomer finishes the video without the term needed to look the method up or recognise it later.
+
+**Decision: accepted, with another repair.** The method's name is missing from all narration and on-screen text, so a newcomer cannot look it up. Naming it in L06, after the viewer has seen it work, is better than a longer heading.
+
+**Evidence.** stages_long is 'Halve the search' and 'Count the looks', and none of the eight captions or supplied frames contains 'binary search'. The standard name is confirmed at https://en.wikipedia.org/wiki/Binary_search
+
+### B3: S02_Counting L07
+
+> Double the list to thirty: one look leaves at most fifteen.
+
+**Problem (minor).** The viewer has learned to look at 'the middle one', but thirty cards have no single middle card. Every list shown so far (15, 7, 3, 1) had an exact middle. The video does not say which card to take, so a careful beginner cannot see where 'at most fifteen' comes from: the two sides have 14 and 15 cards.
+
+**Decision: rejected.** The sentence is true whichever of the two middle cards is taken, and 'at most' already covers the uneven split. The simplification creates no false belief, and explaining the two middle cards would distract from the point about doubling.
+
+**Evidence.** Calculation: 30 - 1 = 29 cards remain, split 14 and 15, so at most 15 are left for either choice. https://en.wikipedia.org/wiki/Binary_search describes rounding the middle position down, and rounding up as an alternative.
+
+### A1, B2: S02_Counting L08
+
+> Keep doubling: a thousand sorted numbers need at most ten looks, a million at most twenty.
+
+**Problem (minor).** Both limits are correct, but the doubling shown on screen does not reach them. The table starts at 15 and doubles to 30 and 60. If the viewer keeps doubling, ten looks cover 960 numbers and twenty looks cover 983,040. Both fall just short of 1,000 and 1,000,000, so a viewer who checks the step gets eleven and twenty-one looks. The jump from 60 to 1,000 is also not shown.
+
+**Decision: accepted, with another repair.** Both limits are correct, but 'Keep doubling' from 15 leads to 960 and 983,040, so a viewer who checks it can conclude 11 and 21 looks. A's fix calls 31 'twice as long' as 15, which is wrong, and B's fix gives up the memorable round numbers. My version keeps 1,000 and 1,000,000 and makes both checkable.
+
+**Evidence.** Calculation: 15 x 2^6 = 960 and 15 x 2^16 = 983,040. The largest part left from 1,000 is 500, 250, 125, 62, 31, 15: six looks, plus four for 15 numbers = 10. 1,000 x 2^10 = 1,024,000 >= 1,000,000, so 10 + 10 = 20 looks are enough. The worst-case formula floor(log2 n) + 1 is confirmed at https://en.wikipedia.org/wiki/Binary_search
+
 
 ## Changes
 
-1. **S01_Halving L02** (text; B3)
-   - old: Look at the middle one. Forty is too small, so the whole left half is out.
-   - new: Look at the middle one. Forty is too small. The list is sorted, so the whole left half is even smaller: all of it is out.
-2. **S01_Halving L02** (visual; B4)
-   - new: Add a counter below the row of cards (about y = -1.0, size 30, yellow). It shows "look 1" when card 40 is highlighted in L02, "look 2" for 68 in L03, "look 3" for 53 in L04 and "look 4" for 61 in L05. Change the number at the same moment as the yellow border appears, and keep "look 4" visible until the scene ends.
-3. **S02_Counting L06** (visual; A1, B1)
-   - new: Change the row labels to "before look 1", "before look 2", "before look 3", "before look 4". Keep the bars and "15 left", "7 left", "3 left", "1 left". Right-align the labels so they end about 0.25 left of the bars (bars start at x = -3.2); centred at x = -4.3 the longer text would almost touch them.
-4. **S02_Counting L07** (text; A2, B2)
-   - old: So a list twice as long costs only one more look. A million sorted numbers need at most twenty.
-   - new: Double the list to thirty: one look leaves at most fifteen. So a list twice as long costs only one more look.
-5. **S02_Counting L07** (text; A2, B2)
-   - new: Keep doubling: a thousand sorted numbers need at most ten looks, a million at most twenty.
-6. **S02_Counting L07** (visual; A2, B2)
-   - new: When L07 starts, fade out the bars and build a table row by row. During L07: "15 numbers: at most 4 looks", "30 numbers: at most 5 looks", "60 numbers: at most 6 looks", with a small "×2" and "+1 look" between neighbouring rows. During the new line that follows L07: "…", then "1,000 numbers: at most 10 looks", then the existing yellow line "1,000,000 numbers: at most 20 looks" as the last row. Put no "×2" next to the "…", and keep all rows above y = -2.2 so they stay clear of the two-line caption.
-7. **S02_Counting L07** (sources; A2, B2)
-   - new: Extend this claim in sources.json with the new table values: 15 → 4, 30 → 5, 60 → 6, 1,000 → 10 (2^9 = 512 &lt;= 1,000 &lt; 2^10 = 1,024), 1,000,000 → 20. Add a claim that doubling the list raises the maximum by exactly one look, because floor(log2(2n)) = floor(log2 n) + 1.
+1. **S01_Halving L02** (visual; B1)
+   - new: Keep the yellow border and the 'look 1' counter at the start of the line, but keep card 40 and the left half fully bright at first. Start dimming 3 to 40 only when the voice says 'so the whole left half is even smaller', at about 50 % of the line's duration (about 5 s after the line starts with the current voice). In the code, add a wait between the highlight animation and the dimming animation, computed as a fraction of the line's duration.
+2. **S01_Halving L03** (visual; B1)
+   - new: Same repair: highlight 68 and show 'look 2' at the start, and keep 68 to 90 bright. Start dimming them at 'so the right part is out', at about 65 % of the line's duration (about 4 s after the line starts with the current voice).
+3. **S01_Halving L04** (visual; B1)
+   - new: Same repair: highlight 53 and show 'look 3' at the start. Dim 47 and 53 only after 'too small', at about 55 % of the line's duration (about 2 s after the line starts with the current voice), so that 61 stands alone when the voice says 'One card is left'.
+4. **S01_Halving L05** (text; B4)
+   - old: Sixty-one. Found in four looks.
+   - new: Sixty-one. Found in four looks. Looking for forty would have taken only one.
+5. **S02_Counting L06** (text; B4, B5)
+   - old: Every look removes at least half of what is left.
+   - new: This is binary search: every look removes at least half of what is left, so fifteen numbers need at most four looks.
+6. **S02_Counting L08** (text; A1, B2)
+   - old: Keep doubling: a thousand sorted numbers need at most ten looks, a million at most twenty.
+   - new: A thousand numbers: six looks leave at most fifteen, so ten are enough. Double a thousand ten times and you pass a million: at most twenty looks.
+7. **S02_Counting L08** (visual; A1, B2)
+   - new: Keep the rows '1,000 numbers: at most 10 looks' and '1,000,000 numbers: at most 20 looks', and add a teal note (size 22, buff 0.6) to the right of each: '6 looks down to 15, + 4' for 1,000 and '10 doublings: + 10 looks' for 1,000,000. Shift the lower table left so that its 'at most' column lines up with the 'at most' column of the upper table; at the current position the notes would almost touch the right edge. Show the 1,000 row and its note at the start of the line, and the yellow 1,000,000 row and its note only when the voice says 'Double a thousand ten times', at about half of the line's duration.
+8. **S02_Counting L08** (sources; A1, B2, B4)
+   - new: Add three claims to sources.json. (1) 'Six looks reduce 1,000 numbers to at most 15, so 6 + 4 = 10 looks are enough.' Source: arithmetic, repeated floor(n/2): 1,000, 500, 250, 125, 62, 31, 15. (2) 'Ten doublings of 1,000 pass a million, so 10 + 10 = 20 looks are enough.' Source: arithmetic, 1,000 x 2^10 = 1,024,000 >= 1,000,000. (3) 'A search for 40 in the list shown ends after one look.' Source: 40 is the middle (8th) of the 15 numbers; the best case of binary search is one iteration, https://en.wikipedia.org/wiki/Binary_search
 
 ## Not settled
 
-- The second text change for L07 has old = null: it is a new narrated line directly after L07, so later line numbers and timings shift.
-- The source of explainer.vlib was not supplied, so I could not check how voice and animation are synchronised. In S01 the cards dim about 0.5 s after the animation starts; if it runs alongside the voice, the left half may fade before the reason is spoken. Check this in the new render and delay the dimming to the second half of L02 if needed.
-- The positions given for the counter, the longer row labels and the table are estimates from the frames and source code. Check them for overlaps in a new render.
+- The source of explainer.vlib was not supplied. That voice and animation overlap follows from the line timings, but I could not check whether self.say() makes the line's duration available for the waits. If it does not, splitting L02, L03 and L04 into two say() calls each would give the same timing.
+- The dimming points (50 %, 65 %, 55 %) are estimates from word counts, not from the audio. Check them in a new render.
+- L05, L06 and L08 become longer, so later timings shift. The width of the new two-line captions and the teal notes beside the lower table are estimated from the frames and must be checked for overlaps and the right edge.
 
-## Check after the changes
+## Check 1 after the changes
 
-2026-12-27, claude-opus-5-6: a new reviewer checked the 3 changed lines.
+2026-12-29, claude-opus-5-6: a new reviewer confirmed 8 of 8 required changes, and looked at 3 lines that were new or moved.
 
-It found nothing.
+- 1, S01_Halving L02: confirmed. At 20 % and 40 % of L02, card 40 is highlighted with 'look 1' and all cards are bright; at 60 % the cards 3 to 40 are dimmed.
+- 2, S01_Halving L03: confirmed. At 20 % to 60 % of L03, card 68 is highlighted with 'look 2' and 68 to 90 are bright; at 80 % they are dimmed.
+- 3, S01_Halving L04: confirmed. At 40 % and 60 % of L04, card 53 is highlighted with 'look 3' and 47 is still bright; at 80 % only 61 is bright. At 20 % the picture still shows 'look 2', a short delay at the start that does not bring the problem back.
+- 4, S01_Halving L05: confirmed. Voice and caption of L05 now say 'Looking for forty would have taken only one.' after 'Found in four looks.'
+- 5, S02_Counting L06: confirmed. L06 now names binary search and concludes that fifteen numbers need at most four looks, in both voice and caption, and the bars 15, 7, 3, 1 match.
+- 6, S02_Counting L08: confirmed. L08 has the proposed text in voice and caption, with the reasons for ten and for twenty looks.
+- 7, S02_Counting L08: confirmed. The 1,000 row and its teal note are there at 20 % and 40 %, the yellow 1,000,000 row and its note appear by 60 %, the 'at most' columns line up, and the notes stay inside the frame.
+- 8, S02_Counting L08: confirmed. The sources list contains all three new claims with the arithmetic and the Wikipedia link, and the Wikipedia article confirms one iteration when the target is the middle element.
+
+It found no new problem.

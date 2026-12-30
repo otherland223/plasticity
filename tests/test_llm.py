@@ -1,19 +1,23 @@
 import json
+import os
 import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace as NS
 
 import pytest
 
-from explainer.llm import Image, LLMError, Message, Request, get_provider
-from explainer.llm.anthropic_api import AnthropicProvider
-from explainer.llm.base import Provider, Reply, parse_json
-from explainer.llm.claude_cli import ClaudeCliProvider
-from explainer.llm.openai_api import OpenAIProvider
-from explainer.llm.replay import Recorder, ReplayProvider
+from plasticity.llm import Image, LLMError, Message, Request, get_provider
+from plasticity.llm.anthropic_api import AnthropicProvider
+from plasticity.llm.base import Provider, Reply, parse_json
+from plasticity.llm.claude_cli import ClaudeCliProvider
+from plasticity.llm.openai_api import OpenAIProvider
+from plasticity.llm.replay import Recorder, ReplayProvider
 
 SCHEMA = {"type": "object", "properties": {"n": {"type": "integer"}}, "required": ["n"], "additionalProperties": False}
 ASK = Request("Be brief.", [Message("user", ["What is this?", Image(b"jpg")])], tag="t")
-ASK_JSON = Request("Be brief.", [Message("user", ["2+3?"])], schema=SCHEMA, search=True, tag="t")
+ASK_JSON = Request("Be brief.", [Message("user", ["2+3?"])], schema=SCHEMA, search=True, fetch=True, tag="t")
 
 
 class Scripted(Provider):
@@ -26,7 +30,7 @@ class Scripted(Provider):
         return Reply(self.texts.pop(0))
 
 
-def test_json_reply_is_checked_and_asked_for_again():
+def test_json_reply_is_checked_and_asked_for_again():  # R-SAFE-4
     assert Scripted('{"n": "five"}', '```json\n{"n": 5}\n```').complete(ASK_JSON).data == {"n": 5}
     with pytest.raises(LLMError, match="n: 'five' is not of type 'integer'"):
         Scripted('{"n": "five"}', '{"n": "five"}').complete(ASK_JSON)
@@ -35,8 +39,8 @@ def test_json_reply_is_checked_and_asked_for_again():
     assert parse_json(' {"a": 1} ') == {"a": 1}
 
 
-def test_get_provider(monkeypatch, tmp_path):
-    monkeypatch.setenv("EXPLAINER_LLM", "claude-cli:claude-haiku-5-5")
+def test_get_provider(monkeypatch, tmp_path):  # R-SAFE-4
+    monkeypatch.setenv("PLASTICITY_LLM", "claude-cli:claude-haiku-5-5")
     assert get_provider().model == "claude-haiku-5-5"
     assert get_provider("claude-cli").model == "claude-opus-5-6"
     with pytest.raises(LLMError, match="unknown"):
@@ -46,7 +50,7 @@ def test_get_provider(monkeypatch, tmp_path):
         get_provider("openai")
 
 
-def test_record_and_replay(tmp_path):
+def test_record_and_replay(tmp_path):  # R-SAFE-4
     recorder = Recorder(Scripted('{"n": 1}', '{"n": 2}'), tmp_path)
     recorder.complete(ASK_JSON)
     recorder.complete(ASK_JSON)
@@ -116,7 +120,7 @@ def test_anthropic_early_stops():
 
 # ---------------------------------------------------------------- OpenAI-compatible
 
-def test_openai_request_and_reply():
+def test_openai_request_and_reply():  # R-SAFE-4
     calls = []
 
     def create(**params):
@@ -181,3 +185,76 @@ def test_claude_command_gets_the_conversation(tmp_path):
     ClaudeCliProvider(command=fake_command(tmp_path, body)).complete(Request("s", talk))
     blocks = json.loads(json.loads((tmp_path / "given.json").read_text())["stdin"])["message"]["content"]
     assert "user: first\n\nassistant: answer" in blocks[0]["text"] and blocks[1]["text"] == "second"
+
+
+def test_only_a_review_may_open_pages():  # R-SAFE-3
+    """The texts of a bundle can come from strangers, and an address can carry data away."""
+    fake = FakeClaude(claude_says("ok"))
+    AnthropicProvider(client=fake).complete(Request("s", [Message("user", ["q"])], search=True))
+    tool, = fake.calls[0]["tools"]
+    assert tool["name"] == "web_search" and tool["allowed_callers"] == ["direct"]  # and it runs no code
+    args = ClaudeCliProvider()._args(Request("s", [], search=True))
+    assert args[args.index("--tools") + 1] == args[args.index("--allowedTools") + 1] == "WebSearch"
+
+
+def test_no_credentials_gives_a_helpful_message(monkeypatch, tmp_path):  # R-SAFE-5
+    import anthropic
+    for name in [k for k in os.environ if k.startswith("ANTHROPIC")]:
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    with pytest.raises(LLMError, match="--llm claude-cli"):
+        AnthropicProvider(client=anthropic.Anthropic()).complete(Request("s", [Message("user", ["q"])]))
+
+
+def test_stop_ends_a_silent_command(tmp_path):  # R-ASK-5
+    silent = tmp_path / "claude"
+    silent.write_text("#!/bin/sh\nexec sleep 60\n")
+    silent.chmod(0o755)
+    stop, started = threading.Event(), time.monotonic()
+    threading.Timer(0.3, stop.set).start()
+    with pytest.raises(LLMError):
+        ClaudeCliProvider(command=str(silent)).complete(Request("s", [Message("user", ["q"])], stop=stop))
+    assert time.monotonic() - started < 5
+
+
+@pytest.fixture
+def silent_server():
+    """Starts an answer, and then says nothing until the other side hangs up."""
+    hung_up = threading.Event()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            self.wfile.flush()
+            self.connection.settimeout(20)
+            try:
+                if self.connection.recv(1) == b"":
+                    hung_up.set()
+            except OSError:
+                pass
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", hung_up
+    server.shutdown()
+
+
+@pytest.mark.parametrize("name", ["anthropic", "openai"])
+def test_stop_ends_a_silent_connection(silent_server, name):  # R-ASK-5
+    import anthropic
+    import openai
+    url, hung_up = silent_server
+    provider = (AnthropicProvider(client=anthropic.Anthropic(api_key="x", base_url=url)) if name == "anthropic"
+                else OpenAIProvider("m", client=openai.OpenAI(api_key="x", base_url=url)))
+    stop, started = threading.Event(), time.monotonic()
+    threading.Timer(0.5, stop.set).start()
+    with pytest.raises(LLMError):
+        provider.complete(Request("s", [Message("user", ["q"])], stop=stop))
+    assert hung_up.wait(3) and time.monotonic() - started < 5

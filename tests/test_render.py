@@ -1,4 +1,4 @@
-"""The M0 test: the two-scene example renders, picture and sound match, and absolute times are right."""
+"""The two-scene example renders, picture and sound match, and absolute times are right."""
 
 import json
 import subprocess
@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from explainer.render.media import duration, ffmpeg, streams
-from explainer.render.stitch import join
-from explainer.tools.contact_sheet import contact_sheets
-from explainer.tools.doc_assets import doc_assets
+from plasticity.render.media import duration, ffmpeg, streams
+from plasticity.render.stitch import join
+from plasticity.tools.contact_sheet import contact_sheets
+from plasticity.tools.doc_assets import doc_assets
 
 pytestmark = pytest.mark.render
 
@@ -21,13 +21,13 @@ def sound(path, rate=8000):
     return np.frombuffer(raw, np.float32), rate
 
 
-def test_picture_and_sound_have_the_same_length(result):
+def test_picture_and_sound_have_the_same_length(result):  # R-VID-1
     assert set(streams(result["out"])) == {"video", "audio"}
     assert abs(result["video"] - result["audio"]) <= 0.1
     assert abs(sum(c["duration"] for c in result["chapters"]) - result["video"]) <= 0.1
 
 
-def test_absolute_times_increase(result):
+def test_absolute_times_increase(result):  # R-VID-1
     lines = (result["out"].parent / "build" / "narration.jsonl").read_text().splitlines()
     rows = [json.loads(line) for line in lines]
     assert len(rows) == 8
@@ -40,7 +40,7 @@ def test_absolute_times_increase(result):
     assert not any(Path(r["audio"]).is_absolute() for r in rows)
 
 
-def test_each_line_is_heard_at_its_absolute_time(result):
+def test_each_line_is_heard_at_its_absolute_time(result):  # R-VID-1
     wave, rate = sound(result["out"])
     loud = np.abs(wave) > 0.02
     for r in result["narration"]:
@@ -50,7 +50,7 @@ def test_each_line_is_heard_at_its_absolute_time(result):
         assert before.mean() < 0.05 and after.mean() > 0.5, f"line at {t} s starts at another time"
 
 
-def test_silent_scene_keeps_later_scenes_aligned(tmp_path):
+def test_silent_scene_keeps_later_scenes_aligned(tmp_path):  # R-VID-1
     clips = []
     for name, tone in (("A", None), ("B", "sine=f=220:d=0.5")):
         clip = tmp_path / f"{name}.mp4"

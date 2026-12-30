@@ -1,0 +1,413 @@
+[DOCUMENT]
+MID: 3b8f0d5e61c94a7d9f20c4e7a1b50001
+TITLE: Requirements
+VERSION: 0.1
+OPTIONS:
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: TEXT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Implemented)
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+  - TYPE: File
+
+[TEXT]
+STATEMENT: >>>
+What the project promises, and why. Each requirement is linked to the code that does it and to the tests that check it. The tests stop when one of these links is missing.
+<<<
+
+[[SECTION]]
+TITLE: Making the video
+
+[REQUIREMENT]
+UID: R-VID-1
+STATUS: Implemented
+TITLE: Picture and sound stay together
+STATEMENT: >>>
+The picture and the sound of a finished video shall have the same length to within 0.1 seconds, and each line of the voice shall be heard at the time written in its log.
+<<<
+RATIONALE: >>>
+Scenes end with their picture, not with their voice. Joined without padding, the voice runs further ahead with every scene.
+<<<
+
+[REQUIREMENT]
+UID: R-VID-2
+STATUS: Implemented
+TITLE: Rendering works without a speech model
+STATEMENT: >>>
+A video shall render without a speech model, with a tone in place of the voice.
+<<<
+RATIONALE: >>>
+A newcomer can try the project before downloading gigabytes. The tests need it too.
+<<<
+
+[REQUIREMENT]
+UID: R-VID-3
+STATUS: Implemented
+TITLE: Checks for the voice
+STATEMENT: >>>
+The tools shall show where the words that were heard differ from the script.
+<<<
+RATIONALE: >>>
+A wrong pronunciation is hard to notice in your own text.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: The folder that travels with the video
+
+[REQUIREMENT]
+UID: R-BUN-1
+STATUS: Implemented
+TITLE: Everything in one folder
+STATEMENT: >>>
+A bundle shall contain the video, captions, script, scene code, sources, key frames, object positions and the record of the fact check, as far as they exist.
+<<<
+RATIONALE: >>>
+This is the idea of the project: what the author knew stays with the video.
+<<<
+
+[REQUIREMENT]
+UID: R-BUN-2
+STATUS: Implemented
+TITLE: Object positions are right
+STATEMENT: >>>
+For an object that stands still, the bundle shall give its name in the code and the place where it is in the picture.
+<<<
+RATIONALE: >>>
+The player draws at these places.
+<<<
+
+[REQUIREMENT]
+UID: R-BUN-3
+STATUS: Implemented
+TITLE: Damage is found
+STATEMENT: >>>
+The validator shall report missing files, wrong values and paths that lead out of the folder, and shall never crash on a broken bundle.
+<<<
+RATIONALE: >>>
+Bundles can come from other people.
+<<<
+
+[REQUIREMENT]
+UID: R-BUN-4
+STATUS: Implemented
+TITLE: Private files stay out
+STATEMENT: >>>
+A bundle shall not contain render logs, the raw findings of the reviewers or the key that says which reviewer was which.
+<<<
+RATIONALE: >>>
+A bundle is made to be given away.
+<<<
+
+[REQUIREMENT]
+UID: R-BUN-5
+STATUS: Implemented
+TITLE: Same input, same bundle
+STATEMENT: >>>
+Building a bundle twice from the same render shall give the same files.
+<<<
+RATIONALE: >>>
+Then a change in the folder means a change in the video.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: The fact check
+
+[REQUIREMENT]
+UID: R-REV-1
+STATUS: Implemented
+TITLE: Two independent reviewers
+STATEMENT: >>>
+Two reviewers shall search for errors separately. One shall get the brief, the sources and the code. The other shall get only what a viewer sees and hears.
+<<<
+RATIONALE: >>>
+Someone who knows the intention overlooks what is not said.
+<<<
+
+[REQUIREMENT]
+UID: R-REV-2
+STATUS: Implemented
+TITLE: The third one is not told who found what
+STATEMENT: >>>
+The adjudicator shall not be told which reviewer a finding came from. The record shall say that the words of a finding can give it away.
+<<<
+RATIONALE: >>>
+Otherwise it could trust one reviewer more. Full blindness is not possible, and the record must not claim it.
+<<<
+
+[REQUIREMENT]
+UID: R-REV-3
+STATUS: Implemented
+TITLE: Every finding gets one decision
+STATEMENT: >>>
+A review shall fail when a finding has no decision or more than one.
+<<<
+RATIONALE: >>>
+A finding must not get lost.
+<<<
+
+[REQUIREMENT]
+UID: R-REV-4
+STATUS: Implemented
+TITLE: The record is complete
+STATEMENT: >>>
+The record shall show each finding with its decision, reason and evidence, also the rejected ones, and shall say that AI made the review. Earlier rounds shall be kept.
+<<<
+RATIONALE: >>>
+The reader can judge the check, not only its result.
+<<<
+
+[REQUIREMENT]
+UID: R-REV-5
+STATUS: Implemented
+TITLE: Passed means repaired
+STATEMENT: >>>
+A video with required changes shall get the status passed only after a new reviewer has confirmed each of them, and only if nothing new is more than minor.
+<<<
+RATIONALE: >>>
+An early version reported success although nothing had been repaired.
+<<<
+
+[REQUIREMENT]
+UID: R-REV-6
+STATUS: Implemented
+TITLE: A check that is out of date is reported
+STATEMENT: >>>
+Building a bundle shall warn when the script changed after the fact check, or when the check did not pass.
+<<<
+RATIONALE: >>>
+The record must be about the video that people see.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Asking the video
+
+[REQUIREMENT]
+UID: R-ASK-1
+STATUS: Implemented
+TITLE: The model sees what the viewer sees
+STATEMENT: >>>
+A question shall reach the model with the paused picture, the objects in it, the words around this moment, and the material of the video.
+<<<
+RATIONALE: >>>
+The viewer says "this" and "here".
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-2
+STATUS: Implemented
+TITLE: Drawings land on the object
+STATEMENT: >>>
+A drawing about a named object shall end at this object in the picture. A drawing with wrong data shall not appear.
+<<<
+RATIONALE: >>>
+An arrow to the wrong place is worse than none.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-3
+STATUS: Implemented
+TITLE: Times are links
+STATEMENT: >>>
+A time in an answer shall be a button that plays the video from there.
+<<<
+RATIONALE: >>>
+The video often explains it best itself.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-4
+STATUS: Implemented
+TITLE: Links only to pages that were found
+STATEMENT: >>>
+An answer shall link only to web pages that a search really returned.
+<<<
+RATIONALE: >>>
+A model can invent an address.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-5
+STATUS: Implemented
+TITLE: Answers appear while they are written
+STATEMENT: >>>
+The text shall appear piece by piece. Stop shall end the call to the model, also when it is still silent.
+<<<
+RATIONALE: >>>
+Waiting is easier when something happens, and a call that nobody wants costs money.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-6
+STATUS: Implemented
+TITLE: Speaking and listening
+STATEMENT: >>>
+With the voice package, the player shall read answers aloud sentence by sentence and understand spoken questions, on the same computer.
+<<<
+RATIONALE: >>>
+Some people watch without a keyboard, or do not read easily.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-7
+STATUS: Implemented
+TITLE: Answers can be tested
+STATEMENT: >>>
+A list of questions with expected content shall give a number of correct answers.
+<<<
+RATIONALE: >>>
+A change of the instructions can make answers worse without anybody noticing.
+<<<
+
+[REQUIREMENT]
+UID: R-ASK-8
+STATUS: Implemented
+TITLE: Other moments on the board
+STATEMENT: >>>
+An answer shall be able to show one moment of the video, or two side by side, in the large picture area, with notes in the free space. The place where the viewer paused shall stay visible and be one action away.
+<<<
+RATIONALE: >>>
+The column with the text is too narrow for pictures, and a jump in the video loses the place.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: The player
+
+[REQUIREMENT]
+UID: R-PLAY-1
+STATUS: Implemented
+TITLE: All of it by keyboard
+STATEMENT: >>>
+Playing, moving in the video, asking, captions and full screen shall work with the keyboard.
+<<<
+RATIONALE: >>>
+Not everybody uses a mouse.
+<<<
+
+[REQUIREMENT]
+UID: R-PLAY-2
+STATUS: Implemented
+TITLE: Usable with a screen reader
+STATEMENT: >>>
+A finished answer shall be announced once, and each drawing shall have a description in words.
+<<<
+RATIONALE: >>>
+An answer that is announced again with each new word cannot be understood.
+<<<
+
+[REQUIREMENT]
+UID: R-PLAY-3
+STATUS: Implemented
+TITLE: Fits the screen
+STATEMENT: >>>
+The video, its map and its controls shall fit on a computer screen without scrolling. On a phone the page shall not scroll sideways.
+<<<
+RATIONALE: >>>
+You have to see the picture while you read about it.
+<<<
+
+[REQUIREMENT]
+UID: R-PLAY-4
+STATUS: Implemented
+TITLE: A map of the topic
+STATEMENT: >>>
+A video can bring a map that shows how its topic gets narrower or wider. The map shall show the picture of the moment under the mouse.
+<<<
+RATIONALE: >>>
+A bar of time says nothing about the content.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Safety and choice
+
+[REQUIREMENT]
+UID: R-SAFE-1
+STATUS: Implemented
+TITLE: Only your own page can ask
+STATEMENT: >>>
+The server shall refuse questions from other web pages. Opened to the local network, it shall need a secret address.
+<<<
+RATIONALE: >>>
+Each question costs money or quota.
+<<<
+
+[REQUIREMENT]
+UID: R-SAFE-2
+STATUS: Implemented
+TITLE: Answers are only text
+STATEMENT: >>>
+An answer shall not be able to add markup or code to the page.
+<<<
+RATIONALE: >>>
+The text of a model can carry the text of a stranger.
+<<<
+
+[REQUIREMENT]
+UID: R-SAFE-3
+STATUS: Implemented
+TITLE: No open web access while answering
+STATEMENT: >>>
+While it answers a viewer, the model shall have no tool except a web search that the viewer turned on.
+<<<
+RATIONALE: >>>
+A bundle can hide instructions, and opening an address can carry data away.
+<<<
+
+[REQUIREMENT]
+UID: R-SAFE-4
+STATUS: Implemented
+TITLE: Choice of the model
+STATEMENT: >>>
+The fact check and the player shall work with Claude, with servers that speak the OpenAI protocol, and with recorded replies.
+<<<
+RATIONALE: >>>
+Local models keep everything on the own computer. Recorded replies make tests free.
+<<<
+
+[REQUIREMENT]
+UID: R-SAFE-5
+STATUS: Implemented
+TITLE: Errors say what to do
+STATEMENT: >>>
+When the model cannot be used, the viewer shall read why. Without a key, the message shall say how to get access or how to use another model.
+<<<
+RATIONALE: >>>
+The first question of a newcomer often fails for this reason.
+<<<
+
+[[/SECTION]]
